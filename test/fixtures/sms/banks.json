@@ -2,9 +2,37 @@
   {
     "id": "rajhi-pos-applepay",
     "sender": "AlRajhiBank",
-    "text": "شراء عبر نقاط البيع\nبطاقة:5678 ;فيزا-ابل باي\nلدى:DUNKIN 10\nمبلغ:SAR 27\nرصيد:SAR 9876.54\n1/12/26 12:51",
+    "text": "شراء عبر نقاط البيع \nبطاقة:5678 ;فيزا-ابل باي\nلدى:DUNKIN 10\nمبلغ:27 SAR\nرصيد:9876.54 SAR\n؜1/12/26 12:51",
     "expect": { "ok": true, "type": "expense", "amount": 27, "currency": "SAR", "cat": "coffee", "merchant": "DUNKIN 10", "date": "2026-12-01T12:51", "method": "فيزا · Apple Pay •5678", "bank": "الراجحي" },
     "todo": "bank should come from the sender name (AlRajhiBank)"
+  },
+  {
+    "id": "rajhi-online-purchase",
+    "sender": "AlRajhiBank",
+    "text": "شراء انترنت\nبطاقة:1234;مدى\nمن:1111\nمبلغ:SAR 29.99\nلدى:APPLE.COM/BILL\nفي:26/12/1 05:21",
+    "expect": { "ok": true, "type": "expense", "amount": 29.99, "currency": "SAR", "cat": "subscriptions", "merchant": "APPLE.COM/BILL", "date": "2026-12-01T05:21", "method": "مدى •1234" },
+    "todo": "date written year/month/day with a one-digit day; APPLE.COM/BILL is read as a bill instead of a subscription"
+  },
+  {
+    "id": "rajhi-incoming-transfer-person",
+    "sender": "AlRajhiBank",
+    "text": "حوالة داخلية واردة بـSR 70\nلـ1111\nمن2222;سالم أحمد علي\n26/11/29 23:51",
+    "expect": { "ok": true, "type": "income", "amount": 70, "currency": "SAR", "cat": "transfer_in", "merchant": "سالم أحمد علي", "date": "2026-11-29T23:51" },
+    "todo": "drop the account number before «;» in the sender's name"
+  },
+  {
+    "id": "rajhi-outgoing-transfer-with-fee",
+    "sender": "AlRajhiBank",
+    "text": "حوالة محلية صادرة بـSR 25\nمن1111\nلـ3333;JOHN SAMPLE SMITH\nرسوم:SR 0.58\n26/11/26 12:05",
+    "expect": { "ok": true, "type": "expense", "amount": 25.58, "currency": "SAR", "cat": "transfers", "merchant": "JOHN SAMPLE SMITH", "date": "2026-11-26T12:05" },
+    "todo": "read the recipient after «لـ» and include the 0.58 bank fee in what was spent"
+  },
+  {
+    "id": "rajhi-salary-transfer",
+    "sender": "AlRajhiBank",
+    "text": "حوالة محلية واردة بـSR 15000\nلـ1111\nمن4444;ACME CO\n26/11/26 09:21",
+    "expect": { "ok": true, "type": "income", "amount": 15000, "currency": "SAR", "cat": "transfer_in", "merchant": "ACME CO", "date": "2026-11-26T09:21" },
+    "todo": "drop the account number before «;»; the employer becomes «راتب» through a rule he sets once"
   },
   {
     "id": "rajhi-savings-profit",
