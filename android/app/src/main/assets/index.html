@@ -338,6 +338,8 @@ details.dist summary::-webkit-details-marker { display: none; }
 .reimbbox { background: var(--accent-soft); border-radius: 10px; padding: 8px; }
 .rgroup { padding: 6px 0 4px; border-bottom: 1px solid var(--line); }
 .rgroup .rowline { border-bottom: 0; align-items: center; }
+.linkbtn { background: none; border: 0; color: var(--accent); font: inherit; text-decoration: underline; padding: 0 4px; cursor: pointer; }
+.rdone { margin-top: 8px; } .rdone summary { cursor: pointer; padding: 4px 0; }
 </style>
 </head>
 <body>
@@ -1007,7 +1009,7 @@ const PLAN_EGP_RATE = 13.5;
     const total = t.orig ?? t.amount;
     const r = t.reimb === true ? { from: 'الشركة', amt: total } : t.reimb;
     const ids = new Set(realTxns().map((x) => x.id));
-    const got = t.reimbDone ? r.amt : (t.reimbGot || []).filter((g) => !g.tx || ids.has(g.tx)).reduce((a, g) => a + g.a, 0);
+    const got = (t.reimbGot || []).filter((g) => !g.tx || ids.has(g.tx)).reduce((a, g) => a + g.a, 0);
     return { from: r.from || 'الشركة', amt: r.amt, got, left: Math.max(0, r2(r.amt - got)) };
   }
   const reimbNames = () => [...new Set(['الشركة', ...realTxns().map((t) => t.reimb && t.reimb.from).filter(Boolean), ...(state.profile.debts || []).map((x) => x.name.replace(/\s*\(.*\)$/, ''))])];
@@ -1741,6 +1743,7 @@ const PLAN_EGP_RATE = 13.5;
     const recv = sumSar(owed), debt = sumSar(owe);
     const origOwe = owe.reduce((a, x) => a + toSar(x.orig || x.amount, x.cur), 0);
     const pendR = realTxns().map((t) => ({ t, r: reimbOf(t) })).filter((x) => x.r && x.r.left > 0.009);
+    const doneR = realTxns().map((t) => ({ t, r: reimbOf(t) })).filter((x) => x.r && x.r.got > 0).sort((a, b) => (a.t.date < b.t.date ? 1 : -1)).slice(0, 30);
     const byFrom = {}; pendR.forEach((x) => (byFrom[x.r.from] = byFrom[x.r.from] || []).push(x));
     const cmLeft = cm.filter((x) => !x.paid).reduce((a, x) => a + x.sar, 0), cmAll = cm.reduce((a, x) => a + x.sar, 0);
     const debtRow = (x) => {
@@ -1803,6 +1806,8 @@ const PLAN_EGP_RATE = 13.5;
         ${items.map(({ t, r }) => `<div class="rowline"><span>${esc(t.merchant || lineName(lineOf(t)) || '—')} <span class="small muted">${esc(fmtDate(parseIso(t.date), { day: 'numeric', month: 'short' }))}${r.amt < (t.orig ?? t.amount) ? ' · من ' + amtCur(t.orig ?? t.amount, t.cur) : ''}${r.got ? ' · استلمت ' + amtCur(r.got, t.cur) : ''}</span></span>
           <span class="btns tight"><b class="num">${amtCur(r.left, t.cur)}</b><button class="btn small-btn" data-modal="reimb-get" data-id="${esc(t.id)}">استلمت</button></span></div>`).join('')}</div>`).join('')
         + `<div class="distfoot"><span>الإجمالي</span><b class="num">${moneyTxt(pendR.reduce((a, x) => a + toSar(x.r.left, x.t.cur), 0))}</b></div>`
+        + (doneR.length ? `<details class="rdone"><summary class="small muted">تم استلامه (${doneR.length}) — للتراجع</summary>${doneR.map(({ t, r }) => `<div class="rowline"><span>${esc(t.merchant || lineName(lineOf(t)) || '—')} <span class="small muted">· ${esc(r.from)} · استلمت ${amtCur(r.got, t.cur)}${r.left ? ' · باقي ' + amtCur(r.left, t.cur) : ''}</span></span><button class="btn small-btn ghost" data-act="reimb-undo" data-id="${esc(t.id)}">تراجع</button></div>`).join('')}</details>` : '')
+        : doneR.length ? `<div class="empty">لا يوجد مبالغ باقية.</div><details class="rdone"><summary class="small muted">تم استلامه (${doneR.length}) — للتراجع</summary>${doneR.map(({ t, r }) => `<div class="rowline"><span>${esc(t.merchant || '—')} <span class="small muted">· ${esc(r.from)} · ${amtCur(r.got, t.cur)}</span></span><button class="btn small-btn ghost" data-act="reimb-undo" data-id="${esc(t.id)}">تراجع</button></div>`).join('')}</details>`
         : '<div class="empty">عند تسجيل مصروف سيرجع لك كله أو جزء منه (من الشركة أو صديق)، علّم «سيُسترد» فيظهر هنا. وعند استلامه يُسجَّل دخلاً تلقائياً.</div>'}
     </div>`;
   }
@@ -2071,7 +2076,7 @@ const PLAN_EGP_RATE = 13.5;
         <div class="field"><label for="e-bm">يُحسب في شهر</label>${bmSelect(t, 'id="e-bm"')}</div>
       </div>
       <div class="field"><label for="e-note">ملاحظة</label><input id="e-note" type="text" dir="auto" value="${esc(t.note || '')}"></div>
-      ${t.type === 'expense' ? (() => { const r = reimbOf(t); const raw = t.reimb === true ? { from: 'الشركة', amt: t.orig ?? t.amount } : t.reimb || {}; return reimbFields('e', !!t.reimb, raw.from, raw.amt, t.cur) + (r && r.got ? `<div class="small muted">استلمت ${amtCur(r.got, t.cur)}${r.left ? ' · باقي ' + amtCur(r.left, t.cur) : ' · ✓ اكتمل'}</div>` : ''); })() : ''}
+      ${t.type === 'expense' ? (() => { const r = reimbOf(t); const raw = t.reimb === true ? { from: 'الشركة', amt: t.orig ?? t.amount } : t.reimb || {}; return reimbFields('e', !!t.reimb, raw.from, raw.amt, t.cur) + (r && r.got ? `<div class="small muted">استلمت ${amtCur(r.got, t.cur)}${r.left ? ' · باقي ' + amtCur(r.left, t.cur) : ' · ✓ اكتمل'} <button class="linkbtn" data-act="reimb-undo" data-id="${esc(t.id)}">تراجع عن الاستلام</button></div>` : ''); })() : ''}
       ${t.merchant ? `<label class="check"><input type="checkbox" id="e-remember"> طبّق نفس البند على كل عمليات «${esc(t.merchant)}»</label>` : ''}
       ${t.raw ? `<details><summary class="small muted">نص الرسالة الأصلية</summary><div class="small muted" dir="auto" style="white-space:pre-line">${esc(t.raw)}</div></details>` : ''}
       ${t.sample ? '' : `<div class="btns"><button class="btn" data-act="save-edit" style="flex:1">حفظ</button>
@@ -2169,7 +2174,7 @@ const PLAN_EGP_RATE = 13.5;
       // Generic names (a bare «حوالة») would capture every transfer, so no rule is saved for them.
       if (!/^(حوال[ةه]|تحويل|transfer|تسوق|شراء|سحب)$/.test(nm)) setProfile({ lineRules: { ...(state.profile.lineRules || {}), [nm]: t.line || '' } });
     }
-    updateTxn(t.id, { type: t.type, amount: t.amount, cur: t.cur, orig: t.orig, rate: t.rate, line: t.line, cat: t.cat, wallet: t.wallet, method: t.method, merchant: t.merchant.trim(), date: t.date, bm: t.bm, note: t.note.trim(), reimb: t.reimb || undefined, reimbDone: t.reimb ? t.reimbDone : undefined, splits });
+    updateTxn(t.id, { type: t.type, amount: t.amount, cur: t.cur, orig: t.orig, rate: t.rate, line: t.line, cat: t.cat, wallet: t.wallet, method: t.method, merchant: t.merchant.trim(), date: t.date, bm: t.bm, note: t.note.trim(), reimb: t.reimb || undefined, reimbDone: undefined, splits });
     state.editing = null; toast(splits ? 'تم حفظ التقسيم على ' + fmt(splits.length, 0) + ' بنود' : 'تم الحفظ'); render();
   }
 
@@ -2318,6 +2323,14 @@ const PLAN_EGP_RATE = 13.5;
       case 'm-del-yes': deleteModalItem(); break;
       case 'save-edit': saveEdit(); break;
       case 'split-on': { const e = state.editing; e.t = readEditForm(); const k = e.t.line !== undefined ? e.t.line : lineOf(e.t); e.split = true; e.t.splits = e.t.splits && e.t.splits.length ? e.t.splits : [{ line: k || '', amt: 0, note: '' }]; renderSheet(); break; }
+      case 'reimb-undo': {
+        const t = realTxns().find((x) => x.id === d.id); if (!t) break;
+        const r = reimbOf(t);
+        if (!confirm('التراجع عن استلام ' + amtCur(r.got, t.cur) + ' من ' + r.from + '؟ سيُحذف الدخل المسجَّل ويعود المبلغ «سيُسترد».')) break;
+        (t.reimbGot || []).forEach((g) => g.tx && deleteTxn(g.tx));
+        updateTxn(t.id, { reimbGot: undefined, reimbDone: undefined });
+        state.editing = null; renderSheet(); toast('تم التراجع — المبلغ ظاهر في «مبالغ ستُسترد»'); render(); break;
+      }
       case 'split-off': { const e = state.editing; e.split = false; e.t.splits = undefined; renderSheet(); break; }
       case 'split-add': { const e = state.editing; e.t = readEditForm(); e.t.splits = [...(e.t.splits || []), { line: '', amt: 0, note: '' }]; renderSheet(); break; }
       case 'split-rest': {
