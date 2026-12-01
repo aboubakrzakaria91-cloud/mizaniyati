@@ -88,6 +88,8 @@ const months = {
     tx('t13', '2026-11-13T17:45', 'expense', 75.5, 'متجر غير معروف', { line: '' }),
     tx('t14', '2026-11-15T08:30', 'expense', 58, 'البيك', { cat: 'restaurants', line: 'الترفيه - مطاعم' }),
     tx('t15', '2026-11-07T07:10', 'expense', 110, 'ALDREES', { cat: 'fuel' }),
+    // Top-up of another of his own accounts: listed, but never counted as spending or income.
+    tx('t16', '2026-11-04T16:45', 'internal', 3200, 'بين حساباتي', { cat: 'internal', source: 'sms', hash: 'h-t16', bank: 'STC Bank' }),
   ],
 };
 

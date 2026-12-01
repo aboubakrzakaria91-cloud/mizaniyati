@@ -142,6 +142,7 @@ section[data-tab][hidden], [hidden] { display: none !important; }
 .tx .t2 { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tx .a { font-family: var(--f-display); font-variant-numeric: tabular-nums; font-size: 15px; text-align: end; white-space: nowrap; }
 .tx .a.in { color: var(--income); }
+.tx .a.moved { color: var(--muted); } /* between his own accounts: not spending, not income */
 .tx .src { font-size: 11px; color: var(--muted); display: block; text-align: end; }
 .empty { text-align: center; color: var(--muted); padding: 24px 8px; font-size: 14px; }
 
@@ -402,7 +403,9 @@ details.dist summary::-webkit-details-marker { display: none; }
     { id: "transfer_in", name: "حوالة واردة", icon: "↙", kind: "income" },
     { id: "refund", name: "استرداد", icon: "↩", kind: "income" },
     { id: "income_other", name: "دخل آخر", icon: "＋", kind: "income" },
-    { id: "reimbursement", name: "مبلغ مسترد", icon: "↩︎", kind: "income" }
+    { id: "reimbursement", name: "مبلغ مسترد", icon: "↩︎", kind: "income" },
+    { id: "internal", name: "بين حساباتي", icon: "⇄", kind: "internal" }
+    // money moved between his own accounts
   ];
   var CATEGORY_KEYWORDS = {
     groceries: ["panda", "بنده", "بندة", "danube", "الدانوب", "othaim", "العثيمين", "tamimi", "التميمي", "carrefour", "كارفور", "lulu", "لولو", "farm superstore", "المزرعة", "nesto", "نستو", "hyper", "هايبر", "supermarket", "سوبرماركت", "سوبر ماركت", "grocery", "بقالة", "تموينات", "manuel", "مانويل", "bin dawood", "بن داود", "ninja", "نينجا", "nana", "نعناع", "tamimi markets", "meat", "ملحمة", "مخبز", "bakery", "خضار"],
@@ -425,9 +428,12 @@ details.dist summary::-webkit-details-marker { display: none; }
     insurance: ["insurance", "تأمين", "تامين", "tawuniya", "التعاونية", "bupa", "بوبا", "medgulf", "ميدغلف", "walaa", "ولاء", "malath", "ملاذ", "salama", "سلامة", "tameeni", "تأميني", "takaful", "تكافل"],
     charity: ["charity", "صدقة", "صدقات", "ehsan", "احسان", "إحسان", "جمعية", "تبرع", "تبرعات", "donation", "donate", "zakat", "زكاة", "waqf", "وقف", "اوقاف", "أوقاف", "shefaa", "شفاء", "furijat", "فرجت", "جود", "jood"]
   };
-  var DEFAULT_KIND_CAT = { expense: "other", income: "income_other" };
+  var DEFAULT_KIND_CAT = { expense: "other", income: "income_other", internal: "internal" };
+  var has = (obj, key) => !!obj && Object.prototype.hasOwnProperty.call(obj, key);
+  var AR = "\\u0621-\\u064A";
+  var INVISIBLE = /[؜​-‏‪-‮⁦-⁩﻿]/g;
   function normalizeDigits(s) {
-    return String(s || "").replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 1776)).replace(/٫/g, ".").replace(/[٬،]/g, ",").replace(/ـ/g, "").replace(/[‎‏‪-‮⁦-⁩]/g, "");
+    return String(s || "").replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 1776)).replace(/٫/g, ".").replace(/[٬،]/g, ",").replace(/ـ/g, "").replace(INVISIBLE, "");
   }
   function normalizeMerchant(s) {
     return normalizeDigits(s).toLowerCase().replace(/[\s\-_.*#]+/g, " ").replace(/\s\d{3,}$/, "").trim();
@@ -438,9 +444,10 @@ details.dist summary::-webkit-details-marker { display: none; }
     for (let i = 0; i < t.length; i++) h = (h << 5) + h + t.charCodeAt(i) | 0;
     return "h" + (h >>> 0).toString(36) + t.length.toString(36);
   }
+  var KEYWORDS = Object.entries(CATEGORY_KEYWORDS).map(([cat, words]) => [cat, [...new Set(words.map(normalizeMerchant).filter(Boolean))]]);
   function findCat(text) {
     let best = null, bestLen = 0;
-    for (const [cat, words] of Object.entries(CATEGORY_KEYWORDS)) {
+    for (const [cat, words] of KEYWORDS) {
       for (const w of words) {
         if (w.length > bestLen && matchesWord(text, w)) {
           best = cat;
@@ -450,14 +457,14 @@ details.dist summary::-webkit-details-marker { display: none; }
     }
     return best;
   }
+  var BOILERPLATE = /(شراء\s*(?:عبر\s*)?(?:إنترنت|انترنت|نقاط البيع)|نقاط البيع|stc\s*pay|apple\s*pay|اس تي سي باي|ابل باي|أبل باي|رسوم[^\n]*|fees?\b[^\n]*|رصيد[^\n]*|balance[^\n]*)/gi;
   function categorize(merchant, fullText, kind, rules) {
     const m = normalizeMerchant(merchant);
-    if (rules && m && rules[m]) return rules[m];
+    if (m && has(rules, m)) return rules[m];
     const byMerchant = m && findCat(m);
     if (byMerchant) return byMerchant;
     if (kind === "expense" && fullText) {
-      const t = normalizeDigits(fullText).toLowerCase().replace(/(stc\s*pay|apple\s*pay|اس تي سي باي|ابل باي|أبل باي)/g, " ");
-      const byText = findCat(t);
+      const byText = findCat(normalizeDigits(fullText).toLowerCase().replace(BOILERPLATE, " "));
       if (byText) return byText;
     }
     return DEFAULT_KIND_CAT[kind] || "other";
@@ -466,93 +473,146 @@ details.dist summary::-webkit-details-marker { display: none; }
     return w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   }
   function matchesWord(text, w) {
-    const L = /^[a-z0-9&.' ]+$/.test(w) ? "a-z0-9" : "ء-يa-z0-9";
-    const re = new RegExp("(^|[^" + L + "])" + escRe(w) + "($|[^" + L + "])");
-    return re.test(text);
+    const L = /^[a-z0-9&' ]+$/.test(w) ? "a-z0-9" : AR + "a-z0-9";
+    return new RegExp("(^|[^" + L + "])" + escRe(w) + "($|[^" + L + "])").test(text);
   }
-  var CUR = "(SAR|SR|S\\.R|ر\\.?\\s?س\\.?|ريال|رس|USD|US\\$|EUR|AED|GBP|KWD|BHD|QAR|OMR|EGP|JOD|TRY|\\$|€|£)";
+  var CUR = "(SAR|SR|S\\.R|ر\\.?\\s?س\\.?(?![" + AR + "])|ريال|رس(?![" + AR + "])|﷼|USD|US\\$|\\$|دولار|EUR|€|يورو|GBP|£|AED|درهم|KWD|BHD|QAR|OMR|EGP|جنيه|ج\\.م|JOD|TRY|TL|ليرة|INR|IDR)";
   var NUM = "(\\d+(?:\\.\\d{1,3})?)";
+  var MONEY = new RegExp("(?:" + CUR + "[ \\t]*)?" + NUM + "(?:[ \\t]*" + CUR + ")?", "gi");
+  var AMOUNT_LABEL = new RegExp("(?:مبلغ|المبلغ|بمبلغ|بقيمة|القيمة|قيمة|amount|amt|(?:^|[\\s:])ب)[ \\t]*[:：]?[ \\t]*$", "i");
   function curCode(c) {
     if (!c) return null;
-    c = c.replace(/\s/g, "").toUpperCase();
-    if (/^(SAR|SR|S\.R|ر\.?س\.?|ريال|رس)$/i.test(c) || /ر.?س/.test(c) || c === "ريال") return "SAR";
-    if (c === "$" || c === "US$") return "USD";
-    if (c === "€") return "EUR";
-    if (c === "£") return "GBP";
-    return c;
+    const x = c.replace(/\s/g, "").toUpperCase();
+    if (/^(SAR|SR|S\.R|ريال|رس|﷼)$/.test(x) || /^ر\.?س\.?$/.test(x)) return "SAR";
+    if (x === "$" || x === "US$" || x === "دولار") return "USD";
+    if (x === "€" || x === "يورو") return "EUR";
+    if (x === "£") return "GBP";
+    if (x === "درهم") return "AED";
+    if (x === "جنيه" || x === "ج.م") return "EGP";
+    if (x === "TL" || x === "ليرة") return "TRY";
+    return x;
   }
-  function extractAmount(text) {
-    const t = text.replace(/(الرصيد|رصيد|المتاح|الحد المتاح|Balance|Bal\b|Avail[a-z.]*\s*(?:Bal[a-z.]*|limit)?)[^\n]*/gi, "").replace(/(\d),(?=\d{3}(?!\d))/g, "$1");
-    const found = [];
-    const push = (re, ai, ci, ci2, weight) => {
-      let m;
-      re.lastIndex = 0;
-      while (m = re.exec(t)) found.push({ amount: parseFloat(m[ai]), cur: curCode(m[ci] || (ci2 ? m[ci2] : null)), idx: m.index, weight });
-    };
-    push(new RegExp("(?:مبلغ|المبلغ|بمبلغ|بقيمة|القيمة|قيمة|Amount|Amt|بـ)\\s*[:：]?\\s*" + CUR + "?\\s*" + NUM + "\\s*" + CUR + "?", "gi"), 2, 1, 3, 3);
-    push(new RegExp(CUR + "\\s*" + NUM, "gi"), 2, 1, null, 2);
-    push(new RegExp(NUM + "\\s*" + CUR, "gi"), 1, 2, null, 2);
-    const valid = found.filter((f) => f.amount > 0 && f.amount < 1e7);
-    if (!valid.length) return null;
-    valid.sort((a, b) => b.weight - a.weight || (b.cur === "SAR") - (a.cur === "SAR") || a.idx - b.idx);
-    const best = valid[0];
-    if (!best.cur) {
-      const same = valid.find((v) => v.amount === best.amount && v.cur);
-      best.cur = same ? same.cur : "SAR";
+  function moneyIn(text) {
+    const out = [];
+    MONEY.lastIndex = 0;
+    let m;
+    while (m = MONEY.exec(text)) {
+      if (m[0] === "") {
+        MONEY.lastIndex++;
+        continue;
+      }
+      const cur = curCode(m[1] || m[3]);
+      const labelled = AMOUNT_LABEL.test(text.slice(Math.max(0, m.index - 14), m.index));
+      if (!cur && !labelled) continue;
+      out.push({ amount: parseFloat(m[2]), cur, labelled, idx: m.index });
     }
-    return { amount: Math.round(best.amount * 100) / 100, currency: best.cur };
+    return out.filter((f) => f.amount > 0 && f.amount < 1e7);
+  }
+  var SIDE = new RegExp("(الرصيد|رصيد|المتاح|الحد الائتماني|الحد المتاح|حد الائتمان|\\bavailable\\b|\\bbalance\\b|\\bbal\\b|\\bavail[a-z.]*|\\bcredit limit\\b|\\blimit\\b|الرسوم|رسوم|عمولة|\\bfees?\\b|\\bcommission\\b)([^\\n]*)", "gi");
+  var FEE_WORD = /^(الرسوم|رسوم|عمولة|fees?|commission)$/i;
+  function extractAmount(raw) {
+    let fee = null;
+    const text = raw.replace(/(\d),(?=\d{3}(?!\d))/g, "$1").replace(SIDE, (all, key, rest) => {
+      if (/(مبلغ|بمبلغ|بقيمة|amount)/i.test(rest)) return all;
+      if (FEE_WORD.test(key) && !fee) {
+        const f = moneyIn(rest)[0];
+        if (f) fee = f;
+      }
+      return " ";
+    });
+    const found = moneyIn(text);
+    if (!found.length) return null;
+    const sar = found.filter((f) => f.cur === "SAR");
+    const pool = sar.length ? sar : found;
+    pool.sort((a, b) => b.labelled - a.labelled || !!b.cur - !!a.cur || a.idx - b.idx);
+    const best = pool[0];
+    let currency = best.cur;
+    if (!currency) {
+      const same = found.find((v) => v.amount === best.amount && v.cur);
+      currency = same ? same.cur : "SAR";
+    }
+    return { amount: Math.round(best.amount * 100) / 100, currency, labelled: best.labelled, fee: fee && fee.amount > 0 && (fee.cur || currency) === currency ? fee.amount : 0 };
   }
   var RX = {
-    ignore: /(رمز\s*(التحقق|التفعيل|الدخول|سري)|كلمة\s*(المرور|السر)|OTP|one[- ]time|verification code|passcode|لا تشارك|do not share|مرفوض|رفض|declined|لم تتم|insufficient|غير كاف)/i,
-    refund: /(استرداد|مسترد|مسترجع|استرجاع|refund|reversal|reversed|عكس عملية)/i,
-    income: /(راتب|salary|payroll|إيداع|ايداع|deposit|حوالة\s*واردة|حواله\s*وارده|تحويل\s*وارد|واردة|incoming|credited|credit transfer|received|استلام|أضيف|اضافة مبلغ|إضافة مبلغ)/i,
-    withdraw: /(سحب|ATM|withdraw)/i,
-    transfer: /(حوالة|حواله|تحويل|transfer|صادرة|outgoing|sent to|إلى حساب|الى حساب)/i,
-    bill: /(سداد|فاتورة|sadad|bill payment)/i
+    otp: /(رمز\s*(?:التحقق|التفعيل|الدخول|الأمان|الامان|سري|السري|المرور)|رمز\s*[:：]\s*\d|كود\s*(?:التحقق|التفعيل|الدخول)?\s*[:：]?\s*\d|كلمة\s*(?:المرور|السر)\s*(?:صالحة|لمرة|المؤقتة)|لمرة واحدة|\bOTP\b|one[- ]?time\s*(?:password|code|pin)|verification code|authentication code|security code|activation code|passcode)/i,
+    declined: /(مرفوض|تم رفض|رفض العملية|declined|rejected|غير ناجح|لم تتم العملية بنجاح|تعذر إتمام|تعذر تنفيذ|transaction failed|failed transaction|رصيد غير كاف|insufficient)/i,
+    // Strong notices are never transactions, even when they mention one (fraud checks, reminders, logins).
+    noticeStrong: /(هل قمت|did you (?:make|authori[sz]e)|قسطك القادم|القسط القادم|سيتم خصم|سيتم سداد|will be debited|is due|المبلغ المستحق|الحد الأدنى للسداد|minimum payment|كشف حساب|صدرت فاتورتك|فاتورتك بمبلغ|تسجيل الدخول|تم الدخول|جهاز جديد|logged in|new device|تحديث الأنظمة|خارج الخدمة|scheduled updates|will not be available|maintenance)/i,
+    notice: /(موعد استحقاق|تاريخ الاستحقاق|due date|upcoming|statement|reminder|تذكير)/i,
+    promo: /(خصم\s*\d+\s*[%٪]|\d+\s*[%٪]\s*(?:خصم|off)|عرض|عروض|اربح|احصل على|سارع|تمويل حتى|\boffer|promo|cashback|كاش ?باك|\bwin\b)/i,
+    internal: /(إضافة أموال لحساب|اضافة اموال لحساب|إضافة أموال إلى حساب|شحن (?:المحفظة|محفظة|الحساب)|تحويل بين حسابات|بين حساباتك|between your (?:own )?accounts|own account transfer|سداد (?:البطاقة|بطاقة) الائتمان|سداد بطاقتك|لبطاقتك الائتمانية|credit card payment|payment received for your credit card)/i,
+    refund: /(استرداد|مسترد|مسترجع|استرجاع|\brefund|\breversal|\breversed|عكس عملية|عملية عكسية|إلغاء عملية|الغاء عملية)/i,
+    income: /(راتب|\bsalary|\bpayroll|إيداع|ايداع|\bdeposit(?:ed)?\b|وارد[ةه]?(?![ء-ي])|\bincoming\b|credited to your|has been credited|received from|وصلتك|إلى حسابك من|الى حسابك من)/i,
+    withdraw: /(سحب|\bATM\b|\bwithdraw(?:al)?\b)/i,
+    transfer: /(حوالة|حواله|تحويل|\btransfer\b|صادر[ةه]?|\boutgoing\b|sent to)/i,
+    bill: /(سداد|فاتورة|\bsadad\b|bill payment)/i,
+    purchase: /(شراء|\bpurchase\b|\bPOS\b|\bspent\b|payment at)/i
   };
-  function detectType(text) {
-    if (RX.refund.test(text)) return { kind: "income", sub: "refund" };
-    if (RX.income.test(text) && !/(شراء|purchase|POS)/i.test(text)) {
-      return { kind: "income", sub: /(راتب|salary|payroll)/i.test(text) ? "salary" : RX.transfer.test(text) ? "transfer_in" : "income_other" };
+  var HEADER = /(شراء|سحب|حوالة|حواله|تحويل|إيداع|ايداع|استرداد|مسترد|استرجاع|سداد|إضافة أموال|اضافة اموال|خصم من|راتب|\bpurchase\b|\bPOS\b|\bwithdraw|\btransfer\b|\bdeposit|\brefund|\breversal|\bpayment\b|\bsalary|\bdebited|\bcredited|\bspent\b)/i;
+  function classify(t) {
+    if (RX.otp.test(t)) return { kind: "otp" };
+    if (RX.declined.test(t)) return { kind: "declined" };
+    const header = HEADER.test(t);
+    if (RX.noticeStrong.test(t) || !header && RX.notice.test(t)) return { kind: "notice" };
+    if (!header && RX.promo.test(t)) return { kind: "promo" };
+    const purchase = RX.purchase.test(t);
+    if (RX.internal.test(t)) return { kind: "txn", header, type: "internal", sub: "internal" };
+    if (RX.refund.test(t)) return { kind: "txn", header, type: "income", sub: "refund" };
+    if (RX.income.test(t) && !purchase) {
+      return { kind: "txn", header, type: "income", sub: /(راتب|salary|payroll)/i.test(t) ? "salary" : RX.transfer.test(t) ? "transfer_in" : "income_other" };
     }
-    if (RX.withdraw.test(text) && !/(شراء|purchase)/i.test(text)) return { kind: "expense", sub: "cash" };
-    if (RX.bill.test(text)) return { kind: "expense", sub: "bill" };
-    if (RX.transfer.test(text) && !/(شراء|purchase|POS)/i.test(text)) return { kind: "expense", sub: "transfer" };
-    return { kind: "expense", sub: "purchase" };
+    if (RX.withdraw.test(t) && !purchase) return { kind: "txn", header, type: "expense", sub: "cash" };
+    if (RX.bill.test(t)) return { kind: "txn", header, type: "expense", sub: "bill" };
+    if (RX.transfer.test(t) && !purchase) return { kind: "txn", header, type: "expense", sub: "transfer" };
+    return { kind: "txn", header, type: "expense", sub: "purchase" };
   }
-  var MERCHANT_LABEL = /^\s*(?:لدى|لدي|عند|من|المتجر|التاجر|اسم التاجر|الجهة|المفوتر|إلى|الى|المستفيد|لـ|At|Merchant|From|To|Beneficiary|Biller|Payee)\s*[:：]?\s*(.+?)\s*$/i;
+  var LINE_LABEL = new RegExp("^\\s*(?:(?<at>لدى|لدي|عند|المتجر|التاجر|اسم التاجر|الجهة|المفوتر|at|merchant|biller)|(?<to>إلى|الى|المستفيد|to|beneficiary|payee)|(?<toacc>ل)(?=\\s*\\*?\\d)|(?<from>من|from))(?![a-z" + AR + "])\\s*[:：]?\\s*(?<v>.+?)\\s*$", "i");
+  var inlineAr = (words) => new RegExp("(?:^|[\\s:،,])(?:" + words + ")\\s*[:：]?\\s*([^\\n,،;]{2,40}?)(?=\\s+(?:في|على|بتاريخ|بمبلغ|بقيمة|مبلغ|عبر|بواسطة)(?:\\s|$)|\\s*[,،;\\n]|$)", "g");
+  var INLINE = [
+    /\b(?:at|from|to)\s+([a-z؀-ۿ0-9&'. \-]{2,40}?)(?=\s+(?:on|with|using|card|via|was|for)\b|\s*[,.;\n]|\s+\d|$)/gi,
+    inlineAr("لدى|لدي|عند|المتجر"),
+    inlineAr("من")
+  ];
   function badMerchant(v) {
     const s = normalizeDigits(v).trim();
     if (!s || s.length < 2) return true;
     if (/^[\d\s*xX#:/.\-]+$/.test(s)) return true;
-    if (/^(حساب|بطاقة|البطاقة|الحساب|account|card|acc|a\/c|iban|رقم)/i.test(s)) return true;
+    if (/^(حساب|حسابك|بطاقة|بطاقتك|البطاقة|الحساب|المنتهية|account|card|acc|a\/c|iban|رقم)/i.test(s)) return true;
     if (/^\d{1,4}[-/]\d{1,2}[-/]\d{1,4}/.test(s)) return true;
-    if (/^(SAR|ر\.?س|ريال)\s*\d/i.test(s)) return true;
+    if (/^(SAR|SR|ر\.?س|ريال)\s*\d/i.test(s)) return true;
     return false;
   }
   function cleanMerchant(v) {
-    return normalizeDigits(v).replace(/\s+(?:في|on|بتاريخ|date|at\s+\d).*$/i, "").replace(/\s+\d{1,2}:\d{2}.*$/, "").replace(/[;,|]+$/, "").replace(/\s{2,}/g, " ").trim().slice(0, 60);
+    return normalizeDigits(v).replace(/^\*?\d{2,}\s*[;؛]\s*/, "").replace(/\s+(?:في|on|بتاريخ|date|at\s+\d).*$/i, "").replace(/\s+\d{1,2}:\d{2}.*$/, "").replace(/[;,|]+$/, "").replace(/\s{2,}/g, " ").trim().slice(0, 60);
   }
-  function extractMerchant(text) {
-    const lines = text.split(/\n|\r/).map((l) => l.trim()).filter(Boolean);
-    for (const line of lines) {
-      const m = line.match(MERCHANT_LABEL);
-      if (m && !badMerchant(m[1])) return cleanMerchant(m[1]);
+  function extractMerchant(text, type) {
+    const found = [];
+    for (const line of text.split(/\n|\r/)) {
+      const m = line.match(LINE_LABEL);
+      if (!m) continue;
+      const v = cleanMerchant(m.groups.v);
+      if (badMerchant(v)) continue;
+      found.push({ role: m.groups.from ? "from" : m.groups.at ? "at" : "to", v });
     }
-    const inline = [
-      /\b(?:at|from|to)\s+([A-Za-z؀-ۿ0-9&'. \-]{2,40}?)(?=\s+(?:on|with|using|card|via)\b|\s*[,.;\n]|\s+\d|$)/i,
-      /(?:لدى|لدي|عند|المتجر|من)\s*[:：]?\s*([^\n,،;]{2,40}?)(?=\s+(?:في|على|بتاريخ|بمبلغ|بقيمة|مبلغ)(?:\s|$)|\s*[,،;\n]|$)/
-    ];
-    for (const re of inline) {
-      const m = text.match(re);
-      if (m && !badMerchant(m[1])) return cleanMerchant(m[1]);
+    const order = type === "income" ? ["from", "at", "to"] : ["at", "to", "from"];
+    for (const role of order) {
+      const f = found.find((x) => x.role === role);
+      if (f) return f.v;
     }
-    return "";
+    for (const re of INLINE) {
+      re.lastIndex = 0;
+      for (const m of text.matchAll(re)) {
+        const v = cleanMerchant(m[1]);
+        if (!badMerchant(v)) return v;
+      }
+    }
+    const head = text.split("\n")[0].match(/^\s*(?:ايداع|إيداع|سحب|خصم)\s*[:：]\s*(.{2,60})$/);
+    return head && !badMerchant(head[1]) ? cleanMerchant(head[1]) : "";
   }
   function extractMethod(text) {
     const t = text.toLowerCase();
     const brands = [];
-    if (/mada|مدى/.test(t)) brands.push("مدى");
+    if (/\bmada\b|مدى/.test(t)) brands.push("مدى");
     if (/visa|فيزا/.test(t)) brands.push("فيزا");
     if (/master|ماستر/.test(t)) brands.push("ماستركارد");
     if (/amex|american express|أمريكان/.test(t)) brands.push("أمريكان إكسبريس");
@@ -569,10 +629,11 @@ details.dist summary::-webkit-details-marker { display: none; }
   function isoLocal(d) {
     return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + "T" + pad(d.getHours()) + ":" + pad(d.getMinutes());
   }
+  var MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
   function extractDate(text, now) {
     now = now || /* @__PURE__ */ new Date();
     const t = normalizeDigits(text);
-    const tm = t.match(/(\d{1,2}):(\d{2})(?::\d{2})?\s*(ص|م|am|pm)?/i);
+    const tm = t.match(new RegExp("(\\d{1,2}):(\\d{2})(?::\\d{2})?(?:[ \\t]*(ص|م|am|pm)(?![" + AR + "a-z]))?", "i"));
     let hh = tm ? +tm[1] : now.getHours(), mi = tm ? +tm[2] : now.getMinutes();
     if (tm && tm[3]) {
       const pm = /م|pm/i.test(tm[3]);
@@ -584,18 +645,22 @@ details.dist summary::-webkit-details-marker { display: none; }
       if (y < 100) y += 2e3;
       if (m2 < 1 || m2 > 12 || d < 1 || d > 31) return;
       const dt = new Date(y, m2 - 1, d, hh, mi);
-      if (dt.getMonth() !== m2 - 1) return;
-      cands.push(dt);
+      if (dt.getMonth() === m2 - 1) cands.push(dt);
     };
     let m;
-    const re4 = /(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/g;
-    while (m = re4.exec(t)) add(+m[1], +m[2], +m[3]);
-    if (!cands.length) {
-      const re2 = /(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})/g;
-      while (m = re2.exec(t)) {
-        add(+m[3], +m[2], +m[1]);
-        if (m[3].length === 2) add(+m[1], +m[2], +m[3]);
-      }
+    const four = /(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/g;
+    while (m = four.exec(t)) add(+m[1], +m[2], +m[3]);
+    const fourLast = /(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/g;
+    while (m = fourLast.exec(t)) add(+m[3], +m[2], +m[1]);
+    const short = /(^|[^\d/.-])(\d{1,2})[-/.](\d{1,2})[-/.](\d{1,2})(?![\d/.-])/g;
+    while (m = short.exec(t)) {
+      add(+m[4], +m[3], +m[2]);
+      add(+m[2], +m[3], +m[4]);
+    }
+    const named = /(\d{1,2})[ -]([a-z]{3})[a-z]*[ ,-]+(\d{2,4})/gi;
+    while (m = named.exec(t)) {
+      const mo = MONTHS[m[2].toLowerCase()];
+      if (mo) add(+m[3], mo, +m[1]);
     }
     const limit = now.getTime() + 36 * 3600 * 1e3;
     const ok = cands.filter((d) => d.getTime() <= limit && now.getTime() - d.getTime() < 400 * 864e5);
@@ -607,25 +672,61 @@ details.dist summary::-webkit-details-marker { display: none; }
     ok.sort((a, b) => Math.abs(now - a) - Math.abs(now - b));
     return { date: isoLocal(ok[0]), guessed: false };
   }
-  function detectBank(text) {
-    const t = text.toLowerCase();
-    const banks = [
-      ["الراجحي", /rajhi|الراجحي/],
-      ["الأهلي", /snb|alahli|الأهلي|الاهلي/],
-      ["الرياض", /riyad ?bank|بنك الرياض/],
-      ["الإنماء", /alinma|الإنماء|الانماء/],
-      ["ساب", /\bsab\b|ساب/],
-      ["البلاد", /albilad|البلاد/],
-      ["الجزيرة", /aljazira|الجزيرة/],
-      ["العربي", /anb|العربي الوطني/],
-      ["السعودي الفرنسي", /bsf|الفرنسي/],
-      ["STC Bank", /stc ?bank|stc ?pay|اس تي سي/],
-      ["D360", /d360/],
-      ["الاستثمار", /saib|الاستثمار/]
-    ];
-    for (const [name, re] of banks) if (re.test(t)) return name;
+  var SENDERS = [
+    ["الراجحي", /rajhi|راجحي/i],
+    ["STC Bank", /\bstc\b|stcpay|stc ?bank|اس تي سي/i],
+    ["الإمارات دبي الوطني", /enbd|emirates|الإمارات/i],
+    ["الأهلي", /\bsnb\b|ahli|الأهلي|الاهلي/i],
+    ["الرياض", /riyad/i],
+    ["الإنماء", /alinma|inma|الإنماء|الانماء/i],
+    ["ساب", /^sabb?\b|\bsab\b|^ساب$/i],
+    ["البلاد", /bilad|البلاد/i],
+    ["الجزيرة", /jazira|الجزيرة/i],
+    ["العربي", /\banb\b|العربي/i],
+    ["السعودي الفرنسي", /\bbsf\b|fransi|الفرنسي/i],
+    ["D360", /d360/i],
+    ["الاستثمار", /\bsaib\b|الاستثمار/i],
+    ["urpay", /urpay/i],
+    ["تابي", /tabby|تابي/i],
+    ["تمارا", /tamara|تمارا/i]
+  ];
+  var BANK_WORDS = [
+    ["الراجحي", /\brajhi\b|الراجحي/i],
+    ["الأهلي", /\bsnb\b|\balahli\b|البنك الأهلي/i],
+    ["الرياض", /riyad ?bank|بنك الرياض/i],
+    ["الإنماء", /\balinma\b|مصرف الإنماء|بنك الإنماء/i],
+    ["ساب", new RegExp("\\bsabb?\\b|(^|[^" + AR + "])ساب($|[^" + AR + "])", "i")],
+    ["البلاد", /\balbilad\b|بنك البلاد/i],
+    ["الجزيرة", /\baljazira\b|بنك الجزيرة/i],
+    ["العربي", /\banb\b|العربي الوطني/i],
+    ["السعودي الفرنسي", /\bbsf\b|السعودي الفرنسي/i],
+    ["الإمارات دبي الوطني", /emirates ?nbd|\benbd\b|الإمارات دبي الوطني/i],
+    ["STC Bank", /stc ?bank|stc ?pay|اس تي سي باي/i],
+    ["D360", /\bd360\b/i],
+    ["الاستثمار", /\bsaib\b|بنك الاستثمار/i]
+  ];
+  function bankFromSender(sender) {
+    const s = String(sender || "").trim();
+    if (!s) return "";
+    for (const [name, re] of SENDERS) if (re.test(s)) return name;
     return "";
   }
+  function detectBank(text) {
+    for (const [name, re] of BANK_WORDS) if (re.test(text)) return name;
+    return "";
+  }
+  function isPersonSender(sender) {
+    const s = String(sender || "").replace(/[\s()-]/g, "");
+    return /^\+?\d{8,}$/.test(s) || /@/.test(s);
+  }
+  var IGNORED = {
+    otp: "رمز تحقق — تم تجاهله",
+    declined: "عملية مرفوضة — تم تجاهلها",
+    notice: "تنبيه من البنك وليست عملية — تم تجاهلها",
+    promo: "رسالة عرض — تم تجاهلها",
+    person: "رسالة من شخص وليست من البنك — تم تجاهلها"
+  };
+  var DEFAULT_MERCHANT = { cash: "صراف آلي", transfer: "حوالة", salary: "راتب", internal: "بين حساباتي" };
   function parseSms(raw, opts) {
     opts = opts || {};
     const text = normalizeDigits(raw).trim();
@@ -634,38 +735,49 @@ details.dist summary::-webkit-details-marker { display: none; }
       out.error = "رسالة فارغة";
       return out;
     }
-    if (RX.ignore.test(text)) {
-      out.error = "رسالة رمز تحقق أو عملية مرفوضة — تم تجاهلها";
-      out.ignored = true;
-      return out;
-    }
+    if (opts.sender && isPersonSender(opts.sender)) return Object.assign(out, { ignored: true, kind: "person", error: IGNORED.person });
+    const cls = classify(text);
+    if (cls.kind !== "txn") return Object.assign(out, { ignored: true, kind: cls.kind, error: IGNORED[cls.kind] });
     const amt = extractAmount(text);
     if (!amt) {
       out.error = "لم أتعرف على المبلغ في هذه الرسالة";
+      out.kind = "unknown";
       return out;
     }
-    const type = detectType(text);
-    const merchant = extractMerchant(text);
+    const merchant = extractMerchant(text, cls.type);
     const date = extractDate(text, opts.now);
+    const rule = normalizeMerchant(merchant);
+    const ruled = rule && has(opts.rules, rule) ? opts.rules[rule] : null;
+    const ruledKind = ruled && (CATEGORIES.find((c) => c.id === ruled) || {}).kind;
+    const type = ruled === "internal" ? "internal" : cls.type;
     let cat;
-    if (type.kind === "income") cat = type.sub === "salary" ? "salary" : type.sub === "refund" ? "refund" : type.sub === "transfer_in" ? "transfer_in" : "income_other";
-    else if (type.sub === "cash") cat = "cash";
-    else if (type.sub === "transfer") cat = categorize(merchant, "", "expense", opts.rules);
+    if (ruled && ruledKind === type) cat = ruled;
+    else if (type === "internal") cat = "internal";
+    else if (type === "income") cat = cls.sub === "salary" ? "salary" : cls.sub === "refund" ? "refund" : cls.sub === "transfer_in" ? "transfer_in" : "income_other";
+    else if (cls.sub === "cash") cat = "cash";
+    else if (cls.sub === "transfer") cat = "transfers";
     else cat = categorize(merchant, text, "expense", opts.rules);
-    if (type.sub === "transfer" && cat === "other") cat = "transfers";
-    if (type.sub === "bill" && cat === "other") cat = "bills";
+    if (cls.sub === "bill" && cat === "other") cat = "bills";
+    let amount = amt.amount;
+    if (type === "expense" && amt.fee) amount = Math.round((amount + amt.fee) * 100) / 100;
     if (amt.currency !== "SAR") out.warnings.push("المبلغ بعملة " + amt.currency + " — عدّله إلى الريال إن لزم");
     if (date.guessed) out.warnings.push("لم أجد تاريخاً في الرسالة، استخدمت تاريخ اليوم");
+    const bank = bankFromSender(opts.sender) || detectBank(text);
     Object.assign(out, {
       ok: true,
-      type: type.kind,
-      amount: amt.amount,
+      kind: "txn",
+      type,
+      amount,
       currency: amt.currency,
-      merchant: merchant || (type.sub === "cash" ? "صراف آلي" : type.sub === "transfer" ? "حوالة" : type.sub === "salary" ? "راتب" : ""),
+      fee: type === "expense" ? amt.fee : 0,
+      merchant: merchant || DEFAULT_MERCHANT[type === "internal" ? "internal" : cls.sub] || "",
       cat,
       date: date.date,
       method: extractMethod(text),
-      bank: detectBank(text)
+      bank,
+      // high: bank wording and a known bank. medium: bank wording but the bank is unknown (e.g. pasted text).
+      // low: no bank wording at all. Unattended iPhone messages below high wait for review.
+      confidence: !cls.header ? "low" : bank ? "high" : "medium"
     });
     return out;
   }
@@ -674,9 +786,9 @@ details.dist summary::-webkit-details-marker { display: none; }
     if (!t) return [];
     let parts = t.split(/\n\s*\n+/);
     if (parts.length === 1) {
-      const amountLines = (t.match(/(مبلغ|Amount|SAR|ر\.س)/gi) || []).length;
+      const amountLines = (t.match(/(مبلغ|Amount|SAR|SR|ر\.س)/gi) || []).length;
       if (amountLines > 2) {
-        const header = /^(شراء|سحب|حوالة|حواله|تحويل|إيداع|ايداع|استرداد|سداد|راتب|POS|Purchase|Online Purchase|ATM|Transfer|Refund|Deposit|Salary|Payment)/i;
+        const header = /^(شراء|سحب|حوالة|حواله|تحويل|إيداع|ايداع|استرداد|سداد|راتب|إضافة أموال|عملية|تم |عزيزي|POS|Purchase|Online Purchase|ATM|Refund|Deposit|Salary|Dear)/i;
         const lines = t.split("\n");
         parts = [];
         let cur = [];
@@ -1150,6 +1262,7 @@ details.dist summary::-webkit-details-marker { display: none; }
     return state.profile.smsSince || periodAt(-2).start.getTime();
   }
   function smsToTxn(r, extra) {
+    const note = [r.currency !== "SAR" ? "المبلغ بعملة " + r.currency : "", r.fee ? "شامل رسوم " + fmt(r.fee, 2) : ""].filter(Boolean).join(" · ");
     return {
       id: uid(),
       type: r.type,
@@ -1161,7 +1274,7 @@ details.dist summary::-webkit-details-marker { display: none; }
       date: r.date,
       method: r.method || "",
       wallet: "bank",
-      note: r.currency !== "SAR" ? "المبلغ بعملة " + r.currency : "",
+      note,
       source: "sms",
       hash: r.hash,
       raw: r.raw.slice(0, 600),
@@ -1183,7 +1296,7 @@ details.dist summary::-webkit-details-marker { display: none; }
       last = Math.max(last, m.date + 1);
       if (/^\+?\d{8,}$/.test(String(m.address || "").replace(/[\s-]/g, ""))) continue;
       if (!TXN_WORDS.test(m.body) || PROMO_WORDS.test(m.body)) continue;
-      const r = parseSms(m.body, { rules: state.profile.rules, now: new Date(m.date) });
+      const r = parseSms(m.body, { rules: state.profile.rules, now: new Date(m.date), sender: m.address });
       if (!r.ok || hashes.has(r.hash)) continue;
       hashes.add(r.hash);
       add.push(smsToTxn(r, { bank: r.bank || m.address || "" }));
@@ -1259,6 +1372,7 @@ details.dist summary::-webkit-details-marker { display: none; }
     const byLine = {}, bySec = {};
     let unassigned = 0;
     for (const t of expand(list)) {
+      if (t.type === "internal") continue;
       const budget = inBudget(t);
       if (t.type === "income") {
         if (!budget) continue;
@@ -1349,14 +1463,15 @@ details.dist summary::-webkit-details-marker { display: none; }
   function amountHtml(t) {
     const sign = t.type === "income" ? "+" : "";
     const egp = t.cur === "EGP" ? `<span class="src">${sign}${curTxt(t.orig, "EGP", 0)}</span>` : "";
-    return `<span class="a ${t.type === "income" ? "in" : ""}">${sign}${fmt(t.amount)}</span>${egp}`;
+    return `<span class="a ${t.type === "income" ? "in" : t.type === "internal" ? "moved" : ""}">${sign}${fmt(t.amount)}</span>${egp}`;
   }
   function txRow(t) {
     const k = lineOf(t), L = LINE()[k], w = walletOf(t);
     if (isSplit(t)) return splitRow(t);
-    const icon = t.type === "income" ? (CAT[t.cat] || CAT.income_other).icon : L ? secIcon(L.s) : "❔";
-    const title = t.merchant || (L ? L.n : t.type === "income" ? (CAT[t.cat] || CAT.income_other).name : "بدون وصف");
-    const sub = [t.type === "income" ? (CAT[t.cat] || CAT.income_other).name : L ? (t.line === void 0 ? "✨ " : "") + L.s + " › " + L.n : "⚠ بدون بند", fmtDate(parseIso(t.date), { hour: "numeric", minute: "2-digit" }), w.n].filter(Boolean).join(" · ");
+    const moved = t.type === "internal";
+    const icon = moved ? CAT.internal.icon : t.type === "income" ? (CAT[t.cat] || CAT.income_other).icon : L ? secIcon(L.s) : "❔";
+    const title = t.merchant || (moved ? CAT.internal.name : L ? L.n : t.type === "income" ? (CAT[t.cat] || CAT.income_other).name : "بدون وصف");
+    const sub = [moved ? "بين حساباتك · لا يُحسب" : t.type === "income" ? (CAT[t.cat] || CAT.income_other).name : L ? (t.line === void 0 ? "✨ " : "") + L.s + " › " + L.n : "⚠ بدون بند", fmtDate(parseIso(t.date), { hour: "numeric", minute: "2-digit" }), w.n].filter(Boolean).join(" · ");
     return `<button class="tx ${w.budget === false ? "saving" : ""}" data-edit="${esc(t.id)}">
       <span class="ic" aria-hidden="true">${icon}</span>
       <span style="min-width:0"><span class="t1" style="display:block">${esc(title)}</span><span class="t2" style="display:block">${esc(sub)}</span></span>
@@ -1484,7 +1599,7 @@ details.dist summary::-webkit-details-marker { display: none; }
     <div class="card">
       <h2><span>${fmt(list.length, 0)} عملية</span><span class="small muted" style="font-weight:400">مصروف ${moneyTxt(tt.spent, 0)}${tt.savings ? " · مدخرات " + moneyTxt(tt.savings, 0) : ""}${tt.income ? " · دخل " + moneyTxt(tt.income, 0) : ""}</span></h2>
       ${Object.keys(days).length ? Object.entries(days).map(([d, arr]) => {
-      const s = arr.reduce((a, t) => a + (t.type === "income" ? 0 : t.amount), 0);
+      const s = arr.reduce((a, t) => a + (t.type === "expense" ? t.amount : 0), 0);
       return `<div class="day"><div class="dayhead"><span>${esc(fmtDate(parseIso(d), { weekday: "long", day: "numeric", month: "long" }))}</span><span class="num">${s ? "−" + fmt(s) : ""}</span></div>${arr.map(txRow).join("")}</div>`;
     }).join("") : '<div class="empty">لا توجد عمليات مطابقة</div>'}
     </div>`;
@@ -1603,9 +1718,12 @@ details.dist summary::-webkit-details-marker { display: none; }
       if (!r.ok) return `<div class="pcard err"><div class="errline">${esc(r.error)}</div><div class="raw" dir="auto">${esc(r.raw)}</div></div>`;
       const k = r.line !== void 0 ? r.line : lineFor({ type: r.type, merchant: r.merchant, cat: r.cat, amount: r.amount, note: "" });
       return `<div class="pcard ${r.include ? "" : "off"}">
-        <div class="head"><label class="check"><input type="checkbox" data-pinc="${i}" ${r.include ? "checked" : ""}> ${r.type === "income" ? "دخل" : "مصروف"}${r.bank ? " · " + esc(r.bank) : ""}</label>
-          <span class="num" style="font-size:18px;${r.type === "income" ? "color:var(--income)" : ""}">${r.type === "income" ? "+" : ""}${fmt(r.amount)} <small class="muted">${esc(r.currency === "SAR" ? "ر.س" : r.currency)}</small></span></div>
+        <div class="head"><label class="check"><input type="checkbox" data-pinc="${i}" ${r.include ? "checked" : ""}> ${r.type === "income" ? "دخل" : r.type === "internal" ? CAT.internal.name : "مصروف"}${r.bank ? " · " + esc(r.bank) : ""}</label>
+          <span class="num" style="font-size:18px;${r.type === "income" ? "color:var(--income)" : r.type === "internal" ? "color:var(--muted)" : ""}">${r.type === "income" ? "+" : ""}${fmt(r.amount)} <small class="muted">${esc(r.currency === "SAR" ? "ر.س" : r.currency)}</small></span></div>
         ${r.dup ? '<div class="warnline">⚠ هذه الرسالة مسجلة مسبقاً — لن تُحفظ مرتين إلا إذا فعّلتها</div>' : ""}
+        ${r.confidence === "low" ? '<div class="warnline">⚠ لا تبدو رسالة من البنك — راجعها قبل الحفظ</div>' : ""}
+        ${r.type === "internal" ? '<div class="small muted">تحويل بين حساباتك — لا يُحسب في الصرف ولا في الدخل.</div>' : ""}
+        ${r.fee ? `<div class="small muted">المبلغ شامل رسوم البنك ${esc(fmt(r.fee, 2))} ر.س</div>` : ""}
         ${r.warnings.map((w) => `<div class="warnline">⚠ ${esc(w)}</div>`).join("")}
         <div class="row2">
           <div class="field"><label for="p-m-${i}">المتجر</label><input id="p-m-${i}" type="text" dir="auto" data-pf="merchant" data-pi="${i}" value="${esc(r.merchant)}"></div>
@@ -2182,7 +2300,7 @@ details.dist summary::-webkit-details-marker { display: none; }
   function walletBalance(w) {
     let b = w.open || 0;
     for (const t of realTxns()) {
-      if (walletOf(t).id !== w.id || w.asof && t.date <= w.asof) continue;
+      if (t.type === "internal" || walletOf(t).id !== w.id || w.asof && t.date <= w.asof) continue;
       const v = t.cur === w.cur ? t.orig ?? t.amount : fromSar(t.amount, w.cur);
       b += t.type === "income" ? v : -v;
     }
@@ -2292,12 +2410,12 @@ details.dist summary::-webkit-details-marker { display: none; }
     host.innerHTML = `<div class="sheet-bg" data-act="close-sheet"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-title">
       <h3><span id="sh-title">${t.sample ? "عملية توضيحية" : "تعديل العملية"}</span><button class="iconbtn" data-act="close-sheet" aria-label="إغلاق">✕</button></h3>
       ${t.sample ? '<div class="banner sample small">هذه عملية توضيحية ولا يمكن تعديلها.</div>' : ""}
-      <div class="segs"><button class="seg" data-etype="expense" aria-pressed="${t.type === "expense"}">مصروف</button><button class="seg" data-etype="income" aria-pressed="${t.type === "income"}">دخل</button></div>
+      <div class="segs"><button class="seg" data-etype="expense" aria-pressed="${t.type === "expense"}">مصروف</button><button class="seg" data-etype="income" aria-pressed="${t.type === "income"}">دخل</button><button class="seg" data-etype="internal" aria-pressed="${t.type === "internal"}">${CAT.internal.name}</button></div>
       <div class="row2">
         <div class="field"><label for="e-amount">المبلغ</label><input id="e-amount" type="text" inputmode="decimal" value="${esc(t.cur === "EGP" ? t.orig : t.amount)}"></div>
         <div class="field"><label for="e-cur">العملة</label><select id="e-cur"><option value="SAR" ${t.cur !== "EGP" ? "selected" : ""}>ريال</option><option value="EGP" ${t.cur === "EGP" ? "selected" : ""}>جنيه</option></select></div>
       </div>
-      ${t.type === "expense" && e.split ? splitEditor(t) : t.type === "expense" ? `<div class="field"><label for="e-line">البند</label>${lineSelect(k, 'id="e-line"')}</div>
+      ${t.type === "internal" ? '<p class="small muted" style="margin:0">تحويل بين حساباتك (مثل شحن STC Bank من بطاقة الراجحي) — لا يُحسب في الصرف ولا في الدخل.</p>' : t.type === "expense" && e.split ? splitEditor(t) : t.type === "expense" ? `<div class="field"><label for="e-line">البند</label>${lineSelect(k, 'id="e-line"')}</div>
         <button type="button" class="btn ghost small-btn" data-act="split-on" style="justify-self:start">🔀 تقسيم على أكثر من بند</button>` : `<div class="field"><label for="e-inc">نوع الدخل</label><select id="e-inc">${INC_CATS.map((c) => `<option value="${c.id}" ${t.cat === c.id ? "selected" : ""}>${c.icon} ${esc(c.name)}</option>`).join("")}</select></div>
            ${t.cat === "refund" ? `<div class="field"><label for="e-line">يُخصم من بند</label>${lineSelect(k, 'id="e-line"')}</div>` : ""}`}
       <div class="row2">
@@ -2315,7 +2433,7 @@ details.dist summary::-webkit-details-marker { display: none; }
       const raw = t.reimb === true ? { from: "الشركة", amt: t.orig ?? t.amount } : t.reimb || {};
       return reimbFields("e", !!t.reimb, raw.from, raw.amt, t.cur) + (r && r.got ? `<div class="small muted">استلمت ${amtCur(r.got, t.cur)}${r.left ? " · باقي " + amtCur(r.left, t.cur) : " · ✓ اكتمل"} <button class="linkbtn" data-act="reimb-undo" data-id="${esc(t.id)}">تراجع عن الاستلام</button></div>` : "");
     })() : ""}
-      ${t.merchant ? `<label class="check"><input type="checkbox" id="e-remember"> طبّق نفس البند على كل عمليات «${esc(t.merchant)}»</label>` : ""}
+      ${t.merchant ? `<label class="check"><input type="checkbox" id="e-remember"> ${t.type === "internal" ? `اعتبر كل عمليات «${esc(t.merchant)}» بين حساباتي` : `${t.type === "income" ? "طبّق نفس نوع الدخل" : "طبّق نفس البند"} على كل عمليات «${esc(t.merchant)}»`}</label>` : ""}
       ${t.raw ? `<details><summary class="small muted">نص الرسالة الأصلية</summary><div class="small muted" dir="auto" style="white-space:pre-line">${esc(t.raw)}</div></details>` : ""}
       ${t.sample ? "" : `<div class="btns"><button class="btn" data-act="save-edit" style="flex:1">حفظ</button>
         ${e.confirmDel ? '<button class="btn danger" data-act="del-yes">تأكيد الحذف</button>' : '<button class="btn ghost" data-act="del" style="color:var(--bad)">حذف</button>'}</div>`}
@@ -2384,7 +2502,7 @@ details.dist summary::-webkit-details-marker { display: none; }
       const r = parseSms(s, { rules: state.profile.rules });
       if (r.ok) {
         r.dup = hashes.has(r.hash) || seen.has(r.hash);
-        r.include = !r.dup;
+        r.include = !r.dup && r.confidence !== "low";
         seen.add(r.hash);
       }
       return r;
@@ -2459,7 +2577,10 @@ details.dist summary::-webkit-details-marker { display: none; }
     }
     if ($("#e-remember") && $("#e-remember").checked && t.merchant && !splits) {
       const nm = normalizeMerchant(t.merchant);
-      if (!/^(حوال[ةه]|تحويل|transfer|تسوق|شراء|سحب)$/.test(nm)) setProfile({ lineRules: { ...state.profile.lineRules || {}, [nm]: t.line || "" } });
+      if (!/^(حوال[ةه]|تحويل|transfer|تسوق|شراء|سحب|راتب|بين حساباتي)$/.test(nm)) {
+        if (t.type === "expense") setProfile({ lineRules: { ...state.profile.lineRules || {}, [nm]: t.line || "" } });
+        else setProfile({ rules: { ...state.profile.rules || {}, [nm]: t.type === "internal" ? "internal" : t.cat } });
+      }
     }
     updateTxn(t.id, { type: t.type, amount: t.amount, cur: t.cur, orig: t.orig, rate: t.rate, line: t.line, cat: t.cat, wallet: t.wallet, method: t.method, merchant: t.merchant.trim(), date: t.date, bm: t.bm, note: t.note.trim(), reimb: t.reimb || void 0, reimbDone: void 0, splits });
     state.editing = null;
@@ -2469,6 +2590,7 @@ details.dist summary::-webkit-details-marker { display: none; }
   async function exportCsv() {
     const rows = [["التاريخ", "النوع", "المبلغ", "البند", "الجهة", "طريقة الدفع", "المصدر", "ملاحظة", "البند في الميزانية", "المحفظة", "العملة", "المبلغ بالعملة", "سعر التحويل"]];
     expand(realTxns()).sort((a, b) => a.date < b.date ? -1 : 1).forEach((t) => {
+      if (t.type === "internal") return;
       const w = walletOf(t), k = lineOf(t);
       const type = t.type === "income" ? "دخل" : w.budget === false ? "مصروف من المدخرات" : "مصروف";
       rows.push([t.date.replace("T", " "), type, t.amount, t.type === "income" ? (CAT[t.cat] || CAT.income_other).name : lineName(k), t.merchant, t.method || w.n, t.source === "sms" ? "رسالة" : "يدوي", t.note || "", k, w.n, CUR_AR[t.cur || "SAR"], t.orig ?? t.amount, t.cur === "EGP" ? t.rate || rate() : ""]);
@@ -2745,7 +2867,7 @@ details.dist summary::-webkit-details-marker { display: none; }
     if (d.etype) {
       const e = state.editing;
       e.t = { ...readEditForm(), type: d.etype };
-      e.t.cat = d.etype === "income" ? CAT[e.t.cat] && CAT[e.t.cat].kind === "income" ? e.t.cat : "income_other" : CAT[e.t.cat] && CAT[e.t.cat].kind === "expense" ? e.t.cat : "other";
+      e.t.cat = d.etype === "internal" ? "internal" : d.etype === "income" ? CAT[e.t.cat] && CAT[e.t.cat].kind === "income" ? e.t.cat : "income_other" : CAT[e.t.cat] && CAT[e.t.cat].kind === "expense" ? e.t.cat : "other";
       renderSheet();
       return;
     }

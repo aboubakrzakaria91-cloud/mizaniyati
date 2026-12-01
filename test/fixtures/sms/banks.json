@@ -3,91 +3,196 @@
     "id": "rajhi-pos-applepay",
     "sender": "AlRajhiBank",
     "text": "شراء عبر نقاط البيع \nبطاقة:5678 ;فيزا-ابل باي\nلدى:DUNKIN 10\nمبلغ:27 SAR\nرصيد:9876.54 SAR\n؜1/12/26 12:51",
-    "expect": { "ok": true, "type": "expense", "amount": 27, "currency": "SAR", "cat": "coffee", "merchant": "DUNKIN 10", "date": "2026-12-01T12:51", "method": "فيزا · Apple Pay •5678", "bank": "الراجحي" },
-    "todo": "bank should come from the sender name (AlRajhiBank)"
+    "expect": {
+      "ok": true,
+      "type": "expense",
+      "amount": 27,
+      "currency": "SAR",
+      "cat": "coffee",
+      "merchant": "DUNKIN 10",
+      "date": "2026-12-01T12:51",
+      "method": "فيزا · Apple Pay •5678",
+      "bank": "الراجحي"
+    }
   },
   {
     "id": "rajhi-online-purchase",
     "sender": "AlRajhiBank",
     "text": "شراء انترنت\nبطاقة:1234;مدى\nمن:1111\nمبلغ:SAR 29.99\nلدى:APPLE.COM/BILL\nفي:26/12/1 05:21",
-    "expect": { "ok": true, "type": "expense", "amount": 29.99, "currency": "SAR", "cat": "subscriptions", "merchant": "APPLE.COM/BILL", "date": "2026-12-01T05:21", "method": "مدى •1234" },
-    "todo": "date written year/month/day with a one-digit day; APPLE.COM/BILL is read as a bill instead of a subscription"
+    "expect": {
+      "ok": true,
+      "type": "expense",
+      "amount": 29.99,
+      "currency": "SAR",
+      "cat": "subscriptions",
+      "merchant": "APPLE.COM/BILL",
+      "date": "2026-12-01T05:21",
+      "method": "مدى •1234"
+    }
   },
   {
     "id": "rajhi-incoming-transfer-person",
     "sender": "AlRajhiBank",
     "text": "حوالة داخلية واردة بـSR 70\nلـ1111\nمن2222;سالم أحمد علي\n26/11/29 23:51",
-    "expect": { "ok": true, "type": "income", "amount": 70, "currency": "SAR", "cat": "transfer_in", "merchant": "سالم أحمد علي", "date": "2026-11-29T23:51" },
-    "todo": "drop the account number before «;» in the sender's name"
+    "expect": {
+      "ok": true,
+      "type": "income",
+      "amount": 70,
+      "currency": "SAR",
+      "cat": "transfer_in",
+      "merchant": "سالم أحمد علي",
+      "date": "2026-11-29T23:51"
+    }
   },
   {
     "id": "rajhi-outgoing-transfer-with-fee",
     "sender": "AlRajhiBank",
     "text": "حوالة محلية صادرة بـSR 25\nمن1111\nلـ3333;JOHN SAMPLE SMITH\nرسوم:SR 0.58\n26/11/26 12:05",
-    "expect": { "ok": true, "type": "expense", "amount": 25.58, "currency": "SAR", "cat": "transfers", "merchant": "JOHN SAMPLE SMITH", "date": "2026-11-26T12:05" },
-    "todo": "read the recipient after «لـ» and include the 0.58 bank fee in what was spent"
+    "expect": {
+      "ok": true,
+      "type": "expense",
+      "amount": 25.58,
+      "currency": "SAR",
+      "cat": "transfers",
+      "merchant": "JOHN SAMPLE SMITH",
+      "date": "2026-11-26T12:05"
+    }
   },
   {
     "id": "rajhi-salary-transfer",
     "sender": "AlRajhiBank",
     "text": "حوالة محلية واردة بـSR 15000\nلـ1111\nمن4444;ACME CO\n26/11/26 09:21",
-    "expect": { "ok": true, "type": "income", "amount": 15000, "currency": "SAR", "cat": "transfer_in", "merchant": "ACME CO", "date": "2026-11-26T09:21" },
-    "todo": "drop the account number before «;»; the employer becomes «راتب» through a rule he sets once"
+    "expect": {
+      "ok": true,
+      "type": "income",
+      "amount": 15000,
+      "currency": "SAR",
+      "cat": "transfer_in",
+      "merchant": "ACME CO",
+      "date": "2026-11-26T09:21"
+    }
   },
   {
     "id": "rajhi-savings-profit",
     "sender": "AlRajhiBank",
     "text": "ايداع:الأرباح الشهرية لحساب الادخار\nمبلغ:SAR 0.06\nإلى:4321\n1/12/26 08:37",
-    "expect": { "ok": true, "type": "income", "amount": 0.06, "currency": "SAR", "date": "2026-12-01T08:37", "bank": "الراجحي" },
-    "todo": "«حساب» is read as bank «ساب»; bank should come from the sender. Amount format to confirm from copied text"
+    "expect": {
+      "ok": true,
+      "type": "income",
+      "amount": 0.06,
+      "currency": "SAR",
+      "date": "2026-12-01T08:37",
+      "bank": "الراجحي"
+    }
   },
   {
     "id": "rajhi-otp",
     "sender": "AlRajhiBank",
     "text": "كلمة مرور صالحة لمرة واحدة\nرمز: 1111\nلـ: توثيق جهاز – الهاتف المصرفي",
-    "expect": { "ok": false }
+    "expect": {
+      "ok": false
+    }
   },
   {
     "id": "rajhi-new-device-notice",
     "sender": "AlRajhiBank",
     "text": "تم تسجيل الدخول إلى حسابك من جهاز جديد. إن لم تكن أنت، فضلاً قم بتغيير كلمة المرور و التواصل معنا على 8001234567",
-    "expect": { "ok": false }
+    "expect": {
+      "ok": false
+    }
   },
   {
     "id": "enbd-otp",
     "sender": "EmiratesNBD",
     "text": "To authorize your login access through online/Mobile Banking, please use the authentication code 12345.",
-    "expect": { "ok": false }
+    "expect": {
+      "ok": false
+    }
   },
   {
     "id": "enbd-maintenance-notice",
     "sender": "EmiratesNBD",
     "text": "Dear Customer,\nDue to scheduled updates, Emirates NBD Online and Mobile Banking Services will not be available on Friday November 20th  from 01:00 AM until 05:00 AM.\n\nYour understanding is greatly appreciated.\n\nFor more information, please contact us at 8001234567",
-    "expect": { "ok": false }
+    "expect": {
+      "ok": false
+    }
   },
   {
     "id": "stc-incoming-transfer",
     "sender": "STC Bank",
     "text": "حوالة داخلية واردة\nبـ:500 رس\nمن:A SAMPLE\nمن:123\nفي:26/11/26 16:41",
-    "expect": { "ok": true, "type": "income", "amount": 500, "currency": "SAR", "cat": "transfer_in", "merchant": "A SAMPLE", "date": "2026-11-26T16:41" }
+    "expect": {
+      "ok": true,
+      "type": "income",
+      "amount": 500,
+      "currency": "SAR",
+      "cat": "transfer_in",
+      "merchant": "A SAMPLE",
+      "date": "2026-11-26T16:41"
+    }
   },
   {
     "id": "stc-topup-from-own-card",
     "sender": "STC Bank",
     "text": "إضافة أموال لحسابك\nبـ:3200.00 ر.س\nعبر:*1234\nفي:29-11-2026 16:45",
-    "expect": { "ok": true, "type": "internal", "amount": 3200, "currency": "SAR", "date": "2026-11-29T16:45" },
-    "todo": "money moved between his own accounts must not count as spending or income"
+    "expect": {
+      "ok": true,
+      "type": "internal",
+      "amount": 3200,
+      "currency": "SAR",
+      "date": "2026-11-29T16:45"
+    }
   },
   {
     "id": "stc-otp-with-amount",
     "sender": "STC Bank",
     "text": "رمز التحقق 2222 لـ: التحويل الدولي\nبـ: 2,350.40 ريال\n*لا تشارك الرمز",
-    "expect": { "ok": false }
+    "expect": {
+      "ok": false
+    }
   },
   {
     "id": "stc-western-union",
     "sender": "STC Bank",
     "text": "حوالة صادرة دولية (ويسترن يونيون)\nمبلغ: 2,350.40 ر.س\nرسوم:0.00 ر.س\nMTCN:1234567890\nإلى: SARA MOHAMED HASSAN\nدولة:مصر\nفي:29/11/26 16:48",
-    "expect": { "ok": true, "type": "expense", "amount": 2350.4, "currency": "SAR", "cat": "transfers", "merchant": "SARA MOHAMED HASSAN", "date": "2026-11-29T16:48" }
+    "expect": {
+      "ok": true,
+      "type": "expense",
+      "amount": 2350.4,
+      "currency": "SAR",
+      "cat": "transfers",
+      "merchant": "SARA MOHAMED HASSAN",
+      "date": "2026-11-29T16:48"
+    }
+  },
+  {
+    "id": "rajhi-salary-with-rule",
+    "sender": "AlRajhiBank",
+    "rules": {
+      "acme co": "salary"
+    },
+    "text": "حوالة محلية واردة بـSR 15000\nلـ1111\nمن4444;ACME CO\n26/11/26 09:21",
+    "expect": {
+      "ok": true,
+      "type": "income",
+      "amount": 15000,
+      "cat": "salary",
+      "merchant": "ACME CO"
+    }
+  },
+  {
+    "id": "rajhi-topup-charge-with-rule",
+    "sender": "AlRajhiBank",
+    "rules": {
+      "stc bank": "internal"
+    },
+    "text": "شراء انترنت\nبطاقة:1234;مدى\nمن:1111\nمبلغ:SAR 3200\nلدى:STC BANK\nفي:26/11/29 16:44",
+    "expect": {
+      "ok": true,
+      "type": "internal",
+      "amount": 3200,
+      "cat": "internal",
+      "merchant": "STC BANK"
+    }
   }
 ]

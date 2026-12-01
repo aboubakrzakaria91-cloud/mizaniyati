@@ -36,6 +36,29 @@ test('screen: add from SMS, example parsed', () =>
 
 test('screen: add expense in EGP', () => screen('add-egp', ['[data-quick="egp"]'], (app) => app.tab('add')));
 
+// His banks' formats pasted together (made-up values): a card purchase, a transfer with a fee, a top-up between
+// his own accounts, an OTP (ignored) and a friend's text (no bank wording, starts unticked).
+const PASTED = [
+  'شراء عبر نقاط البيع \nبطاقة:5678 ;فيزا-ابل باي\nلدى:DUNKIN 10\nمبلغ:27 SAR\nرصيد:9876.54 SAR\n؜15/11/26 08:51',
+  'حوالة محلية صادرة بـSR 25\nمن1111\nلـ3333;JOHN SAMPLE SMITH\nرسوم:SR 0.58\n26/11/14 12:05',
+  'إضافة أموال لحسابك\nبـ:3200.00 ر.س\nعبر:*1234\nفي:14-11-2026 16:45',
+  'رمز التحقق 2222 لـ: التحويل الدولي\nبـ: 2,350.40 ريال\n*لا تشارك الرمز',
+  'حولت لك 500 ريال',
+].join('\n\n');
+test('screen: paste messages from his banks', async () => {
+  const app = await openApp(fixtureData());
+  try {
+    await app.click('[data-go="add"]');
+    await app.click('[data-addmode="sms"]');
+    app.document.querySelector('#sms-in').value = PASTED;
+    await app.click('[data-act="parse"]');
+    matchSnapshot(here, 'add-sms-his-banks.html', app.tab('add'));
+    assert.deepEqual(app.errors, []);
+  } finally {
+    app.close();
+  }
+});
+
 const SHEETS = {
   'edit-split': ['[data-go="txns"]', '[data-edit="t05"]'],
   'edit-reimbursement': ['[data-go="txns"]', '[data-edit="t08"]'],

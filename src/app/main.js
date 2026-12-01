@@ -348,8 +348,9 @@ import { PLAN_INCOME, PLAN_LINES, PLAN_TARGETS, PLAN_EGP_RATE } from '../core/pl
   const PROMO_WORDS = /(عرض|عروض|اربح|فرصة|احصل على|سارع|offer|promo|\bwin\b|cashback|كاش باك|\d\s?%|٪)/i;
   function smsSyncFrom() { return state.profile.smsSince || periodAt(-2).start.getTime(); }
   function smsToTxn(r, extra) {
+    const note = [r.currency !== 'SAR' ? 'المبلغ بعملة ' + r.currency : '', r.fee ? 'شامل رسوم ' + fmt(r.fee, 2) : ''].filter(Boolean).join(' · ');
     return { id: uid(), type: r.type, amount: r.amount, cur: 'SAR', orig: r.amount, cat: r.cat, merchant: (r.merchant || '').trim(), date: r.date, method: r.method || '', wallet: 'bank',
-      note: r.currency !== 'SAR' ? 'المبلغ بعملة ' + r.currency : '', source: 'sms', hash: r.hash, raw: r.raw.slice(0, 600), bank: r.bank || '', ...(extra || {}) };
+      note, source: 'sms', hash: r.hash, raw: r.raw.slice(0, 600), bank: r.bank || '', ...(extra || {}) };
   }
   function syncSms(since) {
     if (!nativeSmsOn()) return 0;
@@ -362,7 +363,7 @@ import { PLAN_INCOME, PLAN_LINES, PLAN_TARGETS, PLAN_EGP_RATE } from '../core/pl
       // Bank senders are names (AlRajhiBank, SNB-AlAhli…) or short codes; full phone numbers are personal chats.
       if (/^\+?\d{8,}$/.test(String(m.address || '').replace(/[\s-]/g, ''))) continue;
       if (!TXN_WORDS.test(m.body) || PROMO_WORDS.test(m.body)) continue;
-      const r = parseSms(m.body, { rules: state.profile.rules, now: new Date(m.date) });
+      const r = parseSms(m.body, { rules: state.profile.rules, now: new Date(m.date), sender: m.address });
       if (!r.ok || hashes.has(r.hash)) continue;
       hashes.add(r.hash);
       add.push(smsToTxn(r, { bank: r.bank || m.address || '' }));
@@ -428,6 +429,7 @@ import { PLAN_INCOME, PLAN_LINES, PLAN_TARGETS, PLAN_EGP_RATE } from '../core/pl
     let income = 0, spent = 0, savings = 0, savingsEgp = 0;
     const byLine = {}, bySec = {}; let unassigned = 0;
     for (const t of expand(list)) {
+      if (t.type === 'internal') continue; // money moved between his own accounts is neither spent nor earned
       const budget = inBudget(t);
       if (t.type === 'income') {
         if (!budget) continue;
@@ -506,14 +508,15 @@ import { PLAN_INCOME, PLAN_LINES, PLAN_TARGETS, PLAN_EGP_RATE } from '../core/pl
   function amountHtml(t) {
     const sign = t.type === 'income' ? '+' : '';
     const egp = t.cur === 'EGP' ? `<span class="src">${sign}${curTxt(t.orig, 'EGP', 0)}</span>` : '';
-    return `<span class="a ${t.type === 'income' ? 'in' : ''}">${sign}${fmt(t.amount)}</span>${egp}`;
+    return `<span class="a ${t.type === 'income' ? 'in' : t.type === 'internal' ? 'moved' : ''}">${sign}${fmt(t.amount)}</span>${egp}`;
   }
   function txRow(t) {
     const k = lineOf(t), L = LINE()[k], w = walletOf(t);
     if (isSplit(t)) return splitRow(t);
-    const icon = t.type === 'income' ? (CAT[t.cat] || CAT.income_other).icon : L ? secIcon(L.s) : '❔';
-    const title = t.merchant || (L ? L.n : t.type === 'income' ? (CAT[t.cat] || CAT.income_other).name : 'بدون وصف');
-    const sub = [t.type === 'income' ? (CAT[t.cat] || CAT.income_other).name : L ? (t.line === undefined ? '✨ ' : '') + L.s + ' › ' + L.n : '⚠ بدون بند', fmtDate(parseIso(t.date), { hour: 'numeric', minute: '2-digit' }), w.n].filter(Boolean).join(' · ');
+    const moved = t.type === 'internal';
+    const icon = moved ? CAT.internal.icon : t.type === 'income' ? (CAT[t.cat] || CAT.income_other).icon : L ? secIcon(L.s) : '❔';
+    const title = t.merchant || (moved ? CAT.internal.name : L ? L.n : t.type === 'income' ? (CAT[t.cat] || CAT.income_other).name : 'بدون وصف');
+    const sub = [moved ? 'بين حساباتك · لا يُحسب' : t.type === 'income' ? (CAT[t.cat] || CAT.income_other).name : L ? (t.line === undefined ? '✨ ' : '') + L.s + ' › ' + L.n : '⚠ بدون بند', fmtDate(parseIso(t.date), { hour: 'numeric', minute: '2-digit' }), w.n].filter(Boolean).join(' · ');
     return `<button class="tx ${w.budget === false ? 'saving' : ''}" data-edit="${esc(t.id)}">
       <span class="ic" aria-hidden="true">${icon}</span>
       <span style="min-width:0"><span class="t1" style="display:block">${esc(title)}</span><span class="t2" style="display:block">${esc(sub)}</span></span>
@@ -640,7 +643,7 @@ import { PLAN_INCOME, PLAN_LINES, PLAN_TARGETS, PLAN_EGP_RATE } from '../core/pl
     <div class="card">
       <h2><span>${fmt(list.length, 0)} عملية</span><span class="small muted" style="font-weight:400">مصروف ${moneyTxt(tt.spent, 0)}${tt.savings ? ' · مدخرات ' + moneyTxt(tt.savings, 0) : ''}${tt.income ? ' · دخل ' + moneyTxt(tt.income, 0) : ''}</span></h2>
       ${Object.keys(days).length ? Object.entries(days).map(([d, arr]) => {
-        const s = arr.reduce((a, t) => a + (t.type === 'income' ? 0 : t.amount), 0);
+        const s = arr.reduce((a, t) => a + (t.type === 'expense' ? t.amount : 0), 0);
         return `<div class="day"><div class="dayhead"><span>${esc(fmtDate(parseIso(d), { weekday: 'long', day: 'numeric', month: 'long' }))}</span><span class="num">${s ? '−' + fmt(s) : ''}</span></div>${arr.map(txRow).join('')}</div>`;
       }).join('') : '<div class="empty">لا توجد عمليات مطابقة</div>'}
     </div>`;
@@ -741,9 +744,12 @@ import { PLAN_INCOME, PLAN_LINES, PLAN_TARGETS, PLAN_EGP_RATE } from '../core/pl
       if (!r.ok) return `<div class="pcard err"><div class="errline">${esc(r.error)}</div><div class="raw" dir="auto">${esc(r.raw)}</div></div>`;
       const k = r.line !== undefined ? r.line : lineFor({ type: r.type, merchant: r.merchant, cat: r.cat, amount: r.amount, note: '' });
       return `<div class="pcard ${r.include ? '' : 'off'}">
-        <div class="head"><label class="check"><input type="checkbox" data-pinc="${i}" ${r.include ? 'checked' : ''}> ${r.type === 'income' ? 'دخل' : 'مصروف'}${r.bank ? ' · ' + esc(r.bank) : ''}</label>
-          <span class="num" style="font-size:18px;${r.type === 'income' ? 'color:var(--income)' : ''}">${r.type === 'income' ? '+' : ''}${fmt(r.amount)} <small class="muted">${esc(r.currency === 'SAR' ? 'ر.س' : r.currency)}</small></span></div>
+        <div class="head"><label class="check"><input type="checkbox" data-pinc="${i}" ${r.include ? 'checked' : ''}> ${r.type === 'income' ? 'دخل' : r.type === 'internal' ? CAT.internal.name : 'مصروف'}${r.bank ? ' · ' + esc(r.bank) : ''}</label>
+          <span class="num" style="font-size:18px;${r.type === 'income' ? 'color:var(--income)' : r.type === 'internal' ? 'color:var(--muted)' : ''}">${r.type === 'income' ? '+' : ''}${fmt(r.amount)} <small class="muted">${esc(r.currency === 'SAR' ? 'ر.س' : r.currency)}</small></span></div>
         ${r.dup ? '<div class="warnline">⚠ هذه الرسالة مسجلة مسبقاً — لن تُحفظ مرتين إلا إذا فعّلتها</div>' : ''}
+        ${r.confidence === 'low' ? '<div class="warnline">⚠ لا تبدو رسالة من البنك — راجعها قبل الحفظ</div>' : ''}
+        ${r.type === 'internal' ? '<div class="small muted">تحويل بين حساباتك — لا يُحسب في الصرف ولا في الدخل.</div>' : ''}
+        ${r.fee ? `<div class="small muted">المبلغ شامل رسوم البنك ${esc(fmt(r.fee, 2))} ر.س</div>` : ''}
         ${r.warnings.map((w) => `<div class="warnline">⚠ ${esc(w)}</div>`).join('')}
         <div class="row2">
           <div class="field"><label for="p-m-${i}">المتجر</label><input id="p-m-${i}" type="text" dir="auto" data-pf="merchant" data-pi="${i}" value="${esc(r.merchant)}"></div>
@@ -1231,7 +1237,7 @@ import { PLAN_INCOME, PLAN_LINES, PLAN_TARGETS, PLAN_EGP_RATE } from '../core/pl
   function walletBalance(w) {
     let b = w.open || 0;
     for (const t of realTxns()) {
-      if (walletOf(t).id !== w.id || (w.asof && t.date <= w.asof)) continue;
+      if (t.type === 'internal' || walletOf(t).id !== w.id || (w.asof && t.date <= w.asof)) continue;
       const v = t.cur === w.cur ? t.orig ?? t.amount : fromSar(t.amount, w.cur);
       b += t.type === 'income' ? v : -v;
     }
@@ -1336,12 +1342,13 @@ import { PLAN_INCOME, PLAN_LINES, PLAN_TARGETS, PLAN_EGP_RATE } from '../core/pl
     host.innerHTML = `<div class="sheet-bg" data-act="close-sheet"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-title">
       <h3><span id="sh-title">${t.sample ? 'عملية توضيحية' : 'تعديل العملية'}</span><button class="iconbtn" data-act="close-sheet" aria-label="إغلاق">✕</button></h3>
       ${t.sample ? '<div class="banner sample small">هذه عملية توضيحية ولا يمكن تعديلها.</div>' : ''}
-      <div class="segs"><button class="seg" data-etype="expense" aria-pressed="${t.type === 'expense'}">مصروف</button><button class="seg" data-etype="income" aria-pressed="${t.type === 'income'}">دخل</button></div>
+      <div class="segs"><button class="seg" data-etype="expense" aria-pressed="${t.type === 'expense'}">مصروف</button><button class="seg" data-etype="income" aria-pressed="${t.type === 'income'}">دخل</button><button class="seg" data-etype="internal" aria-pressed="${t.type === 'internal'}">${CAT.internal.name}</button></div>
       <div class="row2">
         <div class="field"><label for="e-amount">المبلغ</label><input id="e-amount" type="text" inputmode="decimal" value="${esc(t.cur === 'EGP' ? t.orig : t.amount)}"></div>
         <div class="field"><label for="e-cur">العملة</label><select id="e-cur"><option value="SAR" ${t.cur !== 'EGP' ? 'selected' : ''}>ريال</option><option value="EGP" ${t.cur === 'EGP' ? 'selected' : ''}>جنيه</option></select></div>
       </div>
-      ${t.type === 'expense' && e.split ? splitEditor(t) : t.type === 'expense' ? `<div class="field"><label for="e-line">البند</label>${lineSelect(k, 'id="e-line"')}</div>
+      ${t.type === 'internal' ? '<p class="small muted" style="margin:0">تحويل بين حساباتك (مثل شحن STC Bank من بطاقة الراجحي) — لا يُحسب في الصرف ولا في الدخل.</p>'
+        : t.type === 'expense' && e.split ? splitEditor(t) : t.type === 'expense' ? `<div class="field"><label for="e-line">البند</label>${lineSelect(k, 'id="e-line"')}</div>
         <button type="button" class="btn ghost small-btn" data-act="split-on" style="justify-self:start">🔀 تقسيم على أكثر من بند</button>`
         : `<div class="field"><label for="e-inc">نوع الدخل</label><select id="e-inc">${INC_CATS.map((c) => `<option value="${c.id}" ${t.cat === c.id ? 'selected' : ''}>${c.icon} ${esc(c.name)}</option>`).join('')}</select></div>
            ${t.cat === 'refund' ? `<div class="field"><label for="e-line">يُخصم من بند</label>${lineSelect(k, 'id="e-line"')}</div>` : ''}`}
@@ -1356,7 +1363,7 @@ import { PLAN_INCOME, PLAN_LINES, PLAN_TARGETS, PLAN_EGP_RATE } from '../core/pl
       </div>
       <div class="field"><label for="e-note">ملاحظة</label><input id="e-note" type="text" dir="auto" value="${esc(t.note || '')}"></div>
       ${t.type === 'expense' ? (() => { const r = reimbOf(t); const raw = t.reimb === true ? { from: 'الشركة', amt: t.orig ?? t.amount } : t.reimb || {}; return reimbFields('e', !!t.reimb, raw.from, raw.amt, t.cur) + (r && r.got ? `<div class="small muted">استلمت ${amtCur(r.got, t.cur)}${r.left ? ' · باقي ' + amtCur(r.left, t.cur) : ' · ✓ اكتمل'} <button class="linkbtn" data-act="reimb-undo" data-id="${esc(t.id)}">تراجع عن الاستلام</button></div>` : ''); })() : ''}
-      ${t.merchant ? `<label class="check"><input type="checkbox" id="e-remember"> طبّق نفس البند على كل عمليات «${esc(t.merchant)}»</label>` : ''}
+      ${t.merchant ? `<label class="check"><input type="checkbox" id="e-remember"> ${t.type === 'internal' ? `اعتبر كل عمليات «${esc(t.merchant)}» بين حساباتي` : `${t.type === 'income' ? 'طبّق نفس نوع الدخل' : 'طبّق نفس البند'} على كل عمليات «${esc(t.merchant)}»`}</label>` : ''}
       ${t.raw ? `<details><summary class="small muted">نص الرسالة الأصلية</summary><div class="small muted" dir="auto" style="white-space:pre-line">${esc(t.raw)}</div></details>` : ''}
       ${t.sample ? '' : `<div class="btns"><button class="btn" data-act="save-edit" style="flex:1">حفظ</button>
         ${e.confirmDel ? '<button class="btn danger" data-act="del-yes">تأكيد الحذف</button>' : '<button class="btn ghost" data-act="del" style="color:var(--bad)">حذف</button>'}</div>`}
@@ -1408,7 +1415,8 @@ import { PLAN_INCOME, PLAN_LINES, PLAN_TARGETS, PLAN_EGP_RATE } from '../core/pl
     const hashes = knownHashes(), seen = new Set();
     state.parsed = msgs.map((s) => {
       const r = parseSms(s, { rules: state.profile.rules });
-      if (r.ok) { r.dup = hashes.has(r.hash) || seen.has(r.hash); r.include = !r.dup; seen.add(r.hash); }
+      // A message without bank wording (e.g. a friend's «حولت لك») starts unticked.
+      if (r.ok) { r.dup = hashes.has(r.hash) || seen.has(r.hash); r.include = !r.dup && r.confidence !== 'low'; seen.add(r.hash); }
       return r;
     });
     render();
@@ -1451,7 +1459,12 @@ import { PLAN_INCOME, PLAN_LINES, PLAN_TARGETS, PLAN_EGP_RATE } from '../core/pl
     if ($('#e-remember') && $('#e-remember').checked && t.merchant && !splits) {
       const nm = normalizeMerchant(t.merchant);
       // Generic names (a bare «حوالة») would capture every transfer, so no rule is saved for them.
-      if (!/^(حوال[ةه]|تحويل|transfer|تسوق|شراء|سحب)$/.test(nm)) setProfile({ lineRules: { ...(state.profile.lineRules || {}), [nm]: t.line || '' } });
+      if (!/^(حوال[ةه]|تحويل|transfer|تسوق|شراء|سحب|راتب|بين حساباتي)$/.test(nm)) {
+        // Expenses remember the budget line; income and own-account moves remember the category, which the
+        // SMS reader applies next time (e.g. transfers from his employer → «راتب»).
+        if (t.type === 'expense') setProfile({ lineRules: { ...(state.profile.lineRules || {}), [nm]: t.line || '' } });
+        else setProfile({ rules: { ...(state.profile.rules || {}), [nm]: t.type === 'internal' ? 'internal' : t.cat } });
+      }
     }
     updateTxn(t.id, { type: t.type, amount: t.amount, cur: t.cur, orig: t.orig, rate: t.rate, line: t.line, cat: t.cat, wallet: t.wallet, method: t.method, merchant: t.merchant.trim(), date: t.date, bm: t.bm, note: t.note.trim(), reimb: t.reimb || undefined, reimbDone: undefined, splits });
     state.editing = null; toast(splits ? 'تم حفظ التقسيم على ' + fmt(splits.length, 0) + ' بنود' : 'تم الحفظ'); render();
@@ -1461,6 +1474,7 @@ import { PLAN_INCOME, PLAN_LINES, PLAN_TARGETS, PLAN_EGP_RATE } from '../core/pl
     const rows = [['التاريخ', 'النوع', 'المبلغ', 'البند', 'الجهة', 'طريقة الدفع', 'المصدر', 'ملاحظة', 'البند في الميزانية', 'المحفظة', 'العملة', 'المبلغ بالعملة', 'سعر التحويل']];
     // One row per part, so the Excel sheet adds each part to its own line.
     expand(realTxns()).sort((a, b) => (a.date < b.date ? -1 : 1)).forEach((t) => {
+      if (t.type === 'internal') return; // not spending or income, so it stays out of the Excel sheet
       const w = walletOf(t), k = lineOf(t);
       const type = t.type === 'income' ? 'دخل' : w.budget === false ? 'مصروف من المدخرات' : 'مصروف';
       rows.push([t.date.replace('T', ' '), type, t.amount, t.type === 'income' ? (CAT[t.cat] || CAT.income_other).name : lineName(k), t.merchant, t.method || w.n, t.source === 'sms' ? 'رسالة' : 'يدوي', t.note || '', k, w.n, CUR_AR[t.cur || 'SAR'], t.orig ?? t.amount, t.cur === 'EGP' ? t.rate || rate() : '']);
@@ -1583,7 +1597,8 @@ import { PLAN_INCOME, PLAN_LINES, PLAN_TARGETS, PLAN_EGP_RATE } from '../core/pl
     }
     if (d.etype) {
       const e = state.editing; e.t = { ...readEditForm(), type: d.etype };
-      e.t.cat = d.etype === 'income' ? (CAT[e.t.cat] && CAT[e.t.cat].kind === 'income' ? e.t.cat : 'income_other') : (CAT[e.t.cat] && CAT[e.t.cat].kind === 'expense' ? e.t.cat : 'other');
+      e.t.cat = d.etype === 'internal' ? 'internal'
+        : d.etype === 'income' ? (CAT[e.t.cat] && CAT[e.t.cat].kind === 'income' ? e.t.cat : 'income_other') : (CAT[e.t.cat] && CAT[e.t.cat].kind === 'expense' ? e.t.cat : 'other');
       renderSheet(); return;
     }
     switch (d.act) {

@@ -1,0 +1,266 @@
+<div class="segs center" role="tablist" aria-label="طريقة الإضافة">
+<button class="seg" data-addmode="manual" aria-pressed="false">إدخال سريع</button>
+<button class="seg" data-addmode="sms" aria-pressed="true">من رسالة البنك</button>
+</div>
+<div class="card" style="display:grid;gap:10px">
+<h2 style="margin:0">الصق رسالة البنك</h2>
+<p class="small muted" style="margin:0">انسخ رسالة العملية والصقها هنا، ويمكن لصق عدة رسائل بينها سطر فارغ. يتعرف التطبيق على المبلغ والمتجر والتاريخ والبند.</p>
+<textarea id="sms-in" dir="auto" placeholder="الصق الرسالة هنا">شراء عبر نقاط البيع 
+بطاقة:5678 ;فيزا-ابل باي
+لدى:DUNKIN 10
+مبلغ:27 SAR
+رصيد:9876.54 SAR
+؜15/11/26 08:51
+
+حوالة محلية صادرة بـSR 25
+من1111
+لـ3333;JOHN SAMPLE SMITH
+رسوم:SR 0.58
+26/11/14 12:05
+
+إضافة أموال لحسابك
+بـ:3200.00 ر.س
+عبر:*1234
+في:14-11-2026 16:45
+
+رمز التحقق 2222 لـ: التحويل الدولي
+بـ: 2,350.40 ريال
+*لا تشارك الرمز
+
+حولت لك 500 ريال</textarea>
+<div class="btns">
+<button class="btn" data-act="parse">قراءة الرسائل</button>
+<button class="btn ghost" data-act="example">مثال</button>
+<button class="btn ghost" data-act="clear-sms">مسح</button>
+</div>
+</div>
+<div class="parsed">
+<div class="pcard ">
+<div class="head">
+<label class="check">
+<input type="checkbox" data-pinc="0" checked=""> مصروف</label>
+<span class="num" style="font-size:18px;">27 <small class="muted">ر.س</small>
+</span>
+</div>
+<div class="row2">
+<div class="field">
+<label for="p-m-0">المتجر</label>
+<input id="p-m-0" type="text" dir="auto" data-pf="merchant" data-pi="0" value="DUNKIN 10">
+</div>
+<div class="field">
+<label for="p-a-0">المبلغ (ر.س)</label>
+<input id="p-a-0" type="text" inputmode="decimal" data-pf="amount" data-pi="0" value="27">
+</div>
+</div>
+<div class="field">
+<label for="p-l-0">البند</label>
+<select id="p-l-0" data-pf="line" data-pi="0">
+<option value="">— بدون بند —</option>
+<optgroup label="🏠 المنزل">
+<option value="المنزل - الإيجار">الإيجار</option>
+<option value="المنزل - المقاضي الشهرية">المقاضي الشهرية</option>
+<option value="المنزل - صيانة المكيفات">صيانة المكيفات</option>
+</optgroup>
+<optgroup label="🚗 السيارة">
+<option value="السيارة - قسط السيارة">قسط السيارة</option>
+<option value="السيارة - بنزين">بنزين</option>
+</optgroup>
+<optgroup label="☕ الترفيه">
+<option value="الترفيه - مطاعم">مطاعم</option>
+<option value="الترفيه - كوفي شوب" selected="">كوفي شوب</option>
+</optgroup>
+<optgroup label="📺 اشتراكات">
+<option value="اشتراكات - الاشتراكات الرقمية">الاشتراكات الرقمية</option>
+</optgroup>
+<optgroup label="🧾 أقساط">
+<option value="أقساط - تابي">تابي</option>
+</optgroup>
+<optgroup label="🔄 الجمعيات">
+<option value="الجمعيات - جمعية العائلة">جمعية العائلة</option>
+</optgroup>
+<optgroup label="🇪🇬 مصر">
+<option value="مصر - مصروف الأهل">مصروف الأهل</option>
+</optgroup>
+<optgroup label="💳 سداد الديون">
+<option value="سداد الديون - رد ديون">رد ديون</option>
+</optgroup>
+<optgroup label="📈 ادخار واستثمار">
+<option value="ادخار واستثمار - ادخار">ادخار</option>
+</optgroup>
+<optgroup label="👤 شخصي">
+<option value="شخصي - علاج">علاج</option>
+</optgroup>
+<optgroup label="• أخرى">
+<option value="أخرى - متفرقات">متفرقات</option>
+</optgroup>
+</select>
+</div>
+<div class="raw" dir="auto">شراء عبر نقاط البيع 
+بطاقة:5678 ;فيزا-ابل باي
+لدى:DUNKIN 10
+مبلغ:27 SAR
+رصيد:9876.54 SAR
+؜15/11/26 08:51</div>
+</div>
+<div class="pcard ">
+<div class="head">
+<label class="check">
+<input type="checkbox" data-pinc="1" checked=""> مصروف</label>
+<span class="num" style="font-size:18px;">25.58 <small class="muted">ر.س</small>
+</span>
+</div>
+<div class="small muted">المبلغ شامل رسوم البنك 0.58 ر.س</div>
+<div class="row2">
+<div class="field">
+<label for="p-m-1">المتجر</label>
+<input id="p-m-1" type="text" dir="auto" data-pf="merchant" data-pi="1" value="JOHN SAMPLE SMITH">
+</div>
+<div class="field">
+<label for="p-a-1">المبلغ (ر.س)</label>
+<input id="p-a-1" type="text" inputmode="decimal" data-pf="amount" data-pi="1" value="25.58">
+</div>
+</div>
+<div class="field">
+<label for="p-l-1">البند</label>
+<select id="p-l-1" data-pf="line" data-pi="1">
+<option value="">— بدون بند —</option>
+<optgroup label="🏠 المنزل">
+<option value="المنزل - الإيجار">الإيجار</option>
+<option value="المنزل - المقاضي الشهرية">المقاضي الشهرية</option>
+<option value="المنزل - صيانة المكيفات">صيانة المكيفات</option>
+</optgroup>
+<optgroup label="🚗 السيارة">
+<option value="السيارة - قسط السيارة">قسط السيارة</option>
+<option value="السيارة - بنزين">بنزين</option>
+</optgroup>
+<optgroup label="☕ الترفيه">
+<option value="الترفيه - مطاعم">مطاعم</option>
+<option value="الترفيه - كوفي شوب">كوفي شوب</option>
+</optgroup>
+<optgroup label="📺 اشتراكات">
+<option value="اشتراكات - الاشتراكات الرقمية">الاشتراكات الرقمية</option>
+</optgroup>
+<optgroup label="🧾 أقساط">
+<option value="أقساط - تابي">تابي</option>
+</optgroup>
+<optgroup label="🔄 الجمعيات">
+<option value="الجمعيات - جمعية العائلة">جمعية العائلة</option>
+</optgroup>
+<optgroup label="🇪🇬 مصر">
+<option value="مصر - مصروف الأهل">مصروف الأهل</option>
+</optgroup>
+<optgroup label="💳 سداد الديون">
+<option value="سداد الديون - رد ديون">رد ديون</option>
+</optgroup>
+<optgroup label="📈 ادخار واستثمار">
+<option value="ادخار واستثمار - ادخار">ادخار</option>
+</optgroup>
+<optgroup label="👤 شخصي">
+<option value="شخصي - علاج">علاج</option>
+</optgroup>
+<optgroup label="• أخرى">
+<option value="أخرى - متفرقات">متفرقات</option>
+</optgroup>
+</select>
+</div>
+<div class="raw" dir="auto">حوالة محلية صادرة بـSR 25
+من1111
+لـ3333;JOHN SAMPLE SMITH
+رسوم:SR 0.58
+26/11/14 12:05</div>
+</div>
+<div class="pcard ">
+<div class="head">
+<label class="check">
+<input type="checkbox" data-pinc="2" checked=""> بين حساباتي</label>
+<span class="num" style="font-size:18px;color:var(--muted)">3,200 <small class="muted">ر.س</small>
+</span>
+</div>
+<div class="small muted">تحويل بين حساباتك — لا يُحسب في الصرف ولا في الدخل.</div>
+<div class="row2">
+<div class="field">
+<label for="p-m-2">المتجر</label>
+<input id="p-m-2" type="text" dir="auto" data-pf="merchant" data-pi="2" value="بين حساباتي">
+</div>
+<div class="field">
+<label for="p-a-2">المبلغ (ر.س)</label>
+<input id="p-a-2" type="text" inputmode="decimal" data-pf="amount" data-pi="2" value="3200">
+</div>
+</div>
+<div class="raw" dir="auto">إضافة أموال لحسابك
+بـ:3200.00 ر.س
+عبر:*1234
+في:14-11-2026 16:45</div>
+</div>
+<div class="pcard err">
+<div class="errline">رمز تحقق — تم تجاهله</div>
+<div class="raw" dir="auto">رمز التحقق 2222 لـ: التحويل الدولي
+بـ: 2,350.40 ريال
+*لا تشارك الرمز</div>
+</div>
+<div class="pcard off">
+<div class="head">
+<label class="check">
+<input type="checkbox" data-pinc="4"> مصروف</label>
+<span class="num" style="font-size:18px;">500 <small class="muted">ر.س</small>
+</span>
+</div>
+<div class="warnline">⚠ لا تبدو رسالة من البنك — راجعها قبل الحفظ</div>
+<div class="warnline">⚠ لم أجد تاريخاً في الرسالة، استخدمت تاريخ اليوم</div>
+<div class="row2">
+<div class="field">
+<label for="p-m-4">المتجر</label>
+<input id="p-m-4" type="text" dir="auto" data-pf="merchant" data-pi="4" value="">
+</div>
+<div class="field">
+<label for="p-a-4">المبلغ (ر.س)</label>
+<input id="p-a-4" type="text" inputmode="decimal" data-pf="amount" data-pi="4" value="500">
+</div>
+</div>
+<div class="field">
+<label for="p-l-4">البند</label>
+<select id="p-l-4" data-pf="line" data-pi="4">
+<option value="">— بدون بند —</option>
+<optgroup label="🏠 المنزل">
+<option value="المنزل - الإيجار">الإيجار</option>
+<option value="المنزل - المقاضي الشهرية">المقاضي الشهرية</option>
+<option value="المنزل - صيانة المكيفات">صيانة المكيفات</option>
+</optgroup>
+<optgroup label="🚗 السيارة">
+<option value="السيارة - قسط السيارة">قسط السيارة</option>
+<option value="السيارة - بنزين">بنزين</option>
+</optgroup>
+<optgroup label="☕ الترفيه">
+<option value="الترفيه - مطاعم">مطاعم</option>
+<option value="الترفيه - كوفي شوب">كوفي شوب</option>
+</optgroup>
+<optgroup label="📺 اشتراكات">
+<option value="اشتراكات - الاشتراكات الرقمية">الاشتراكات الرقمية</option>
+</optgroup>
+<optgroup label="🧾 أقساط">
+<option value="أقساط - تابي">تابي</option>
+</optgroup>
+<optgroup label="🔄 الجمعيات">
+<option value="الجمعيات - جمعية العائلة">جمعية العائلة</option>
+</optgroup>
+<optgroup label="🇪🇬 مصر">
+<option value="مصر - مصروف الأهل">مصروف الأهل</option>
+</optgroup>
+<optgroup label="💳 سداد الديون">
+<option value="سداد الديون - رد ديون">رد ديون</option>
+</optgroup>
+<optgroup label="📈 ادخار واستثمار">
+<option value="ادخار واستثمار - ادخار">ادخار</option>
+</optgroup>
+<optgroup label="👤 شخصي">
+<option value="شخصي - علاج">علاج</option>
+</optgroup>
+<optgroup label="• أخرى">
+<option value="أخرى - متفرقات">متفرقات</option>
+</optgroup>
+</select>
+</div>
+<div class="raw" dir="auto">حولت لك 500 ريال</div>
+</div>
+<button class="btn block" data-act="save-parsed">حفظ 3 عمليات</button>
+</div>

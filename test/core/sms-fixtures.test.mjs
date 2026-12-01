@@ -1,6 +1,6 @@
 // Real bank SMS formats from the user's banks (Al Rajhi, Emirates NBD, STC Bank). Wording and layout are
 // kept exactly; card numbers, names, amounts and balances are made up because the repo is public.
-// Cases with a "todo" note describe what the parser must learn in Phase 2; they report but don't fail yet.
+// A case may carry a "todo" note while the parser cannot read it yet; it reports but does not fail.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -14,7 +14,7 @@ const now = new Date('2026-12-01T13:43:00+03:00');
 
 for (const c of cases) {
   test('bank sms: ' + c.id, { todo: c.todo || false }, () => {
-    const r = P.parseSms(c.text, { now, sender: c.sender });
+    const r = P.parseSms(c.text, { now, sender: c.sender, rules: c.rules });
     if (c.expect.ok === false) {
       assert.equal(r.ok, false, 'should be ignored, got ' + JSON.stringify({ type: r.type, amount: r.amount }));
       return;

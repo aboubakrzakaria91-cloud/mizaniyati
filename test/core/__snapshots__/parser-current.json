@@ -89,7 +89,7 @@
     "merchant": "محمد عبدالله",
     "date": "2026-09-26T17:30",
     "method": "•9012",
-    "bank": "ساب",
+    "bank": "",
     "warnings": []
   },
   {
@@ -108,7 +108,7 @@
   {
     "text": "Your OTP is 123456 do not share it",
     "ok": false,
-    "error": "رسالة رمز تحقق أو عملية مرفوضة — تم تجاهلها",
+    "error": "رمز تحقق — تم تجاهله",
     "ignored": true
   },
   {
@@ -169,26 +169,17 @@
   },
   {
     "text": "خصم 30% على مشترياتك بقيمة 200 ريال",
-    "ok": true,
-    "type": "expense",
-    "amount": 200,
-    "currency": "SAR",
-    "cat": "other",
-    "merchant": "",
-    "date": "2026-11-30T12:00",
-    "method": "",
-    "bank": "",
-    "warnings": [
-      "لم أجد تاريخاً في الرسالة، استخدمت تاريخ اليوم"
-    ]
+    "ok": false,
+    "error": "رسالة عرض — تم تجاهلها",
+    "ignored": true
   },
   {
     "text": "Salary of SAR 12,000.00 has been deposited to your account",
     "ok": true,
-    "type": "expense",
+    "type": "income",
     "amount": 12000,
     "currency": "SAR",
-    "cat": "other",
+    "cat": "salary",
     "merchant": "your account",
     "date": "2026-11-30T12:00",
     "method": "",
@@ -201,15 +192,14 @@
     "text": "شراء\nمبلغ:USD 15.99\nبالريال:SAR 60.12\nلدى:AMAZON",
     "ok": true,
     "type": "expense",
-    "amount": 15.99,
-    "currency": "USD",
+    "amount": 60.12,
+    "currency": "SAR",
     "cat": "shopping",
     "merchant": "AMAZON",
     "date": "2026-11-30T12:00",
     "method": "",
     "bank": "",
     "warnings": [
-      "المبلغ بعملة USD — عدّله إلى الريال إن لزم",
       "لم أجد تاريخاً في الرسالة، استخدمت تاريخ اليوم"
     ]
   },
@@ -220,7 +210,7 @@
     "amount": 86.75,
     "currency": "SAR",
     "cat": "groceries",
-    "merchant": "بطاقتك المنتهية ب 4521 لدى PANDA بمبلغ 86.75 ريال",
+    "merchant": "PANDA",
     "date": "2026-11-30T12:00",
     "method": "",
     "bank": "",
@@ -234,11 +224,11 @@
     "type": "expense",
     "amount": 300,
     "currency": "SAR",
-    "cat": "transport",
+    "cat": "transfers",
     "merchant": "كريم أحمد",
     "date": "2026-11-30T12:00",
     "method": "•9012",
-    "bank": "ساب",
+    "bank": "",
     "warnings": [
       "لم أجد تاريخاً في الرسالة، استخدمت تاريخ اليوم"
     ]
@@ -251,7 +241,7 @@
     "currency": "SAR",
     "cat": "coffee",
     "merchant": "BARNS",
-    "date": "2026-11-29T21:14",
+    "date": "2026-11-29T09:14",
     "method": "مدى •4521",
     "bank": "",
     "warnings": []
@@ -259,7 +249,7 @@
   {
     "text": "عملية مرفوضة\nمبلغ: SAR 99\nلدى: NOON",
     "ok": false,
-    "error": "رسالة رمز تحقق أو عملية مرفوضة — تم تجاهلها",
+    "error": "عملية مرفوضة — تم تجاهلها",
     "ignored": true
   }
 ]
