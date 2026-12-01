@@ -6,10 +6,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadParser } from '../helpers/browser-script.mjs';
+import * as P from '../../src/core/parser.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const P = loadParser();
 const cases = JSON.parse(fs.readFileSync(path.join(here, '..', 'fixtures', 'sms', 'banks.json'), 'utf8'));
 const now = new Date('2026-12-01T13:43:00+03:00');
 

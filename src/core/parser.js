@@ -339,6 +339,4 @@ function splitMessages(raw) {
   return parts.map((p) => p.trim()).filter(Boolean);
 }
 
-if (typeof module !== 'undefined') {
-  module.exports = { CATEGORIES, CATEGORY_KEYWORDS, parseSms, splitMessages, categorize, normalizeDigits, normalizeMerchant, hashText, extractDate, isoLocal };
-}
+export { CATEGORIES, CATEGORY_KEYWORDS, parseSms, splitMessages, categorize, normalizeDigits, normalizeMerchant, hashText, extractDate, isoLocal };

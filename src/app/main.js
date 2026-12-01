@@ -3,8 +3,9 @@
 // and a monthly surplus target that goes to paying debts.
 // Model: every expense sits on a budget line (section → item, the same as the Excel sheet) and is paid from a wallet.
 // Wallets marked "from salary" count against the month's budget; savings wallets are recorded but don't touch it.
-(function () {
-  'use strict';
+import { CATEGORIES, parseSms, splitMessages, categorize, normalizeDigits, normalizeMerchant, isoLocal } from '../core/parser.js';
+import { PLAN_INCOME, PLAN_LINES, PLAN_TARGETS, PLAN_EGP_RATE } from '../core/plan.js';
+
   const CAT = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]));
   const INC_CATS = CATEGORIES.filter((c) => c.kind === 'income');
   const LS_KEY = 'mizaniyati.v2';
@@ -1719,4 +1720,3 @@
     state.tab = 'add'; state.addMode = 'sms'; render();
     $('#sms-in').value = sharedText; doParse();
   });
-})();

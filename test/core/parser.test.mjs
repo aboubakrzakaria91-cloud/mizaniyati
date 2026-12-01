@@ -4,11 +4,10 @@
 import { test } from 'node:test';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadParser } from '../helpers/browser-script.mjs';
+import * as P from '../../src/core/parser.js';
 import { matchSnapshot } from '../helpers/snapshot.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const P = loadParser();
 const now = new Date(2026, 10, 30, 12, 0); // 30 Nov 2026, 12:00 Riyadh
 
 const SAMPLES = [

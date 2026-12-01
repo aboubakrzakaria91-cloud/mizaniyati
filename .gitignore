@@ -11,3 +11,8 @@ android/local.properties
 .env.*
 !.env.example
 .vercel/
+
+# Screenshots and personal files dropped into the project folder must never be committed.
+*.jpg
+*.jpeg
+*.heic
