@@ -1,0 +1,199 @@
+<div class="sheet-bg" data-act="close-sheet">
+<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-title">
+<h3>
+<span id="sh-title">تعديل العملية</span>
+<button class="iconbtn" data-act="close-sheet" aria-label="إغلاق">✕</button>
+</h3>
+<div class="segs">
+<button class="seg" data-etype="expense" aria-pressed="true">مصروف</button>
+<button class="seg" data-etype="income" aria-pressed="false">دخل</button>
+</div>
+<div class="row2">
+<div class="field">
+<label for="e-amount">المبلغ</label>
+<input id="e-amount" type="text" inputmode="decimal" value="900">
+</div>
+<div class="field">
+<label for="e-cur">العملة</label>
+<select id="e-cur">
+<option value="SAR" selected="">ريال</option>
+<option value="EGP">جنيه</option>
+</select>
+</div>
+</div>
+<div class="splitbox">
+<div class="tm-row">
+<b>🔀 تقسيم العملية</b>
+<button type="button" class="link" data-act="split-off">إلغاء التقسيم</button>
+</div>
+<p class="small muted" style="margin:0">عملية واحدة من البنك، موزعة على بنودها. المبالغ بالريال.</p>
+<div class="splitfill">
+<select id="sp-sec" aria-label="القسم">
+<option selected="">المنزل</option>
+<option>السيارة</option>
+<option>الترفيه</option>
+<option>اشتراكات</option>
+<option>أقساط</option>
+<option>الجمعيات</option>
+<option>مصر</option>
+<option>سداد الديون</option>
+<option>ادخار واستثمار</option>
+<option>أخرى</option>
+</select>
+<button type="button" class="btn ghost small-btn" data-act="split-fill">املأ من خطة القسم</button>
+</div>
+<div class="splitrow">
+<select id="sp-l-0" aria-label="البند">
+<option value="">— بدون بند —</option>
+<optgroup label="🏠 المنزل">
+<option value="المنزل - الإيجار">الإيجار</option>
+<option value="المنزل - المقاضي الشهرية" selected="">المقاضي الشهرية</option>
+<option value="المنزل - صيانة المكيفات">صيانة المكيفات</option>
+</optgroup>
+<optgroup label="🚗 السيارة">
+<option value="السيارة - قسط السيارة">قسط السيارة</option>
+<option value="السيارة - بنزين">بنزين</option>
+</optgroup>
+<optgroup label="☕ الترفيه">
+<option value="الترفيه - مطاعم">مطاعم</option>
+<option value="الترفيه - كوفي شوب">كوفي شوب</option>
+</optgroup>
+<optgroup label="📺 اشتراكات">
+<option value="اشتراكات - الاشتراكات الرقمية">الاشتراكات الرقمية</option>
+</optgroup>
+<optgroup label="🧾 أقساط">
+<option value="أقساط - تابي">تابي</option>
+</optgroup>
+<optgroup label="🔄 الجمعيات">
+<option value="الجمعيات - جمعية العائلة">جمعية العائلة</option>
+</optgroup>
+<optgroup label="🇪🇬 مصر">
+<option value="مصر - مصروف الأهل">مصروف الأهل</option>
+</optgroup>
+<optgroup label="💳 سداد الديون">
+<option value="سداد الديون - رد ديون">رد ديون</option>
+</optgroup>
+<optgroup label="📈 ادخار واستثمار">
+<option value="ادخار واستثمار - ادخار">ادخار</option>
+</optgroup>
+<optgroup label="👤 شخصي">
+<option value="شخصي - علاج">علاج</option>
+</optgroup>
+<optgroup label="• أخرى">
+<option value="أخرى - متفرقات">متفرقات</option>
+</optgroup>
+</select>
+<input id="sp-a-0" type="text" inputmode="decimal" aria-label="المبلغ" value="600" placeholder="0">
+<button type="button" class="iconbtn sm" data-splitdel="0" aria-label="حذف السطر">✕</button>
+<input id="sp-n-0" type="text" dir="auto" class="splitnote" aria-label="ملاحظة" placeholder="ملاحظة (اختياري)" value="">
+</div>
+<div class="splitrow">
+<select id="sp-l-1" aria-label="البند">
+<option value="">— بدون بند —</option>
+<optgroup label="🏠 المنزل">
+<option value="المنزل - الإيجار">الإيجار</option>
+<option value="المنزل - المقاضي الشهرية">المقاضي الشهرية</option>
+<option value="المنزل - صيانة المكيفات">صيانة المكيفات</option>
+</optgroup>
+<optgroup label="🚗 السيارة">
+<option value="السيارة - قسط السيارة">قسط السيارة</option>
+<option value="السيارة - بنزين">بنزين</option>
+</optgroup>
+<optgroup label="☕ الترفيه">
+<option value="الترفيه - مطاعم">مطاعم</option>
+<option value="الترفيه - كوفي شوب">كوفي شوب</option>
+</optgroup>
+<optgroup label="📺 اشتراكات">
+<option value="اشتراكات - الاشتراكات الرقمية">الاشتراكات الرقمية</option>
+</optgroup>
+<optgroup label="🧾 أقساط">
+<option value="أقساط - تابي">تابي</option>
+</optgroup>
+<optgroup label="🔄 الجمعيات">
+<option value="الجمعيات - جمعية العائلة">جمعية العائلة</option>
+</optgroup>
+<optgroup label="🇪🇬 مصر">
+<option value="مصر - مصروف الأهل">مصروف الأهل</option>
+</optgroup>
+<optgroup label="💳 سداد الديون">
+<option value="سداد الديون - رد ديون">رد ديون</option>
+</optgroup>
+<optgroup label="📈 ادخار واستثمار">
+<option value="ادخار واستثمار - ادخار">ادخار</option>
+</optgroup>
+<optgroup label="👤 شخصي">
+<option value="شخصي - علاج">علاج</option>
+</optgroup>
+<optgroup label="• أخرى">
+<option value="أخرى - متفرقات" selected="">متفرقات</option>
+</optgroup>
+</select>
+<input id="sp-a-1" type="text" inputmode="decimal" aria-label="المبلغ" value="300" placeholder="0">
+<button type="button" class="iconbtn sm" data-splitdel="1" aria-label="حذف السطر">✕</button>
+<input id="sp-n-1" type="text" dir="auto" class="splitnote" aria-label="ملاحظة" placeholder="ملاحظة (اختياري)" value="هدية">
+</div>
+<div class="btns">
+<button type="button" class="btn ghost small-btn" data-act="split-add">＋ بند</button>
+</div>
+<div class="distfoot">
+<span>الإجمالي 900 ر.س</span>
+<span class="delta-down">✓ موزعة بالكامل</span>
+</div>
+</div>
+<div class="row2">
+<div class="field">
+<label for="e-wallet">دفعت من</label>
+<select id="e-wallet">
+<option value="bank" selected="">البنك</option>
+<option value="cash">كاش</option>
+<option value="savings">مدخرات سابقة</option>
+</select>
+</div>
+<div class="field">
+<label for="e-method">طريقة الدفع</label>
+<select id="e-method">
+<option value="" selected="">—</option>
+<option value="مدى">مدى</option>
+<option value="مدى · Apple Pay">مدى · Apple Pay</option>
+<option value="فيزا">فيزا</option>
+<option value="فيزا · Apple Pay">فيزا · Apple Pay</option>
+<option value="ماستركارد">ماستركارد</option>
+<option value="STC Pay">STC Pay</option>
+<option value="نقداً">نقداً</option>
+<option value="تحويل بنكي">تحويل بنكي</option>
+<option value="أخرى">أخرى</option>
+</select>
+</div>
+</div>
+<div class="field">
+<label for="e-merchant">المتجر أو الوصف</label>
+<input id="e-merchant" type="text" dir="auto" value="هايبر بنده">
+</div>
+<div class="row2">
+<div class="field">
+<label for="e-date">التاريخ والوقت</label>
+<input id="e-date" type="datetime-local" value="2026-11-08T19:00">
+</div>
+<div class="field">
+<label for="e-bm">يُحسب في شهر</label>
+<select id="e-bm">
+<option value="" selected="">حسب التاريخ (نوفمبر 2026)</option>
+<option value="2026-12">الشهر التالي: ديسمبر 2026</option>
+<option value="2026-10">الشهر السابق: أكتوبر 2026</option>
+</select>
+</div>
+</div>
+<div class="field">
+<label for="e-note">ملاحظة</label>
+<input id="e-note" type="text" dir="auto" value="">
+</div>
+<label class="check">
+<input type="checkbox" id="e-reimb"> سيُسترد هذا المبلغ أو جزء منه</label>
+<label class="check">
+<input type="checkbox" id="e-remember"> طبّق نفس البند على كل عمليات «هايبر بنده»</label>
+<div class="btns">
+<button class="btn" data-act="save-edit" style="flex:1">حفظ</button>
+<button class="btn ghost" data-act="del" style="color:var(--bad)">حذف</button>
+</div>
+</div>
+</div>

@@ -1,0 +1,146 @@
+<div class="sheet-bg" data-act="close-sheet">
+<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-title">
+<h3>
+<span id="sh-title">تعديل العملية</span>
+<button class="iconbtn" data-act="close-sheet" aria-label="إغلاق">✕</button>
+</h3>
+<div class="segs">
+<button class="seg" data-etype="expense" aria-pressed="true">مصروف</button>
+<button class="seg" data-etype="income" aria-pressed="false">دخل</button>
+</div>
+<div class="row2">
+<div class="field">
+<label for="e-amount">المبلغ</label>
+<input id="e-amount" type="text" inputmode="decimal" value="250">
+</div>
+<div class="field">
+<label for="e-cur">العملة</label>
+<select id="e-cur">
+<option value="SAR" selected="">ريال</option>
+<option value="EGP">جنيه</option>
+</select>
+</div>
+</div>
+<div class="field">
+<label for="e-line">البند</label>
+<select id="e-line">
+<option value="">— بدون بند —</option>
+<optgroup label="🏠 المنزل">
+<option value="المنزل - الإيجار">الإيجار</option>
+<option value="المنزل - المقاضي الشهرية">المقاضي الشهرية</option>
+<option value="المنزل - صيانة المكيفات">صيانة المكيفات</option>
+</optgroup>
+<optgroup label="🚗 السيارة">
+<option value="السيارة - قسط السيارة">قسط السيارة</option>
+<option value="السيارة - بنزين">بنزين</option>
+</optgroup>
+<optgroup label="☕ الترفيه">
+<option value="الترفيه - مطاعم">مطاعم</option>
+<option value="الترفيه - كوفي شوب">كوفي شوب</option>
+</optgroup>
+<optgroup label="📺 اشتراكات">
+<option value="اشتراكات - الاشتراكات الرقمية">الاشتراكات الرقمية</option>
+</optgroup>
+<optgroup label="🧾 أقساط">
+<option value="أقساط - تابي">تابي</option>
+</optgroup>
+<optgroup label="🔄 الجمعيات">
+<option value="الجمعيات - جمعية العائلة">جمعية العائلة</option>
+</optgroup>
+<optgroup label="🇪🇬 مصر">
+<option value="مصر - مصروف الأهل">مصروف الأهل</option>
+</optgroup>
+<optgroup label="💳 سداد الديون">
+<option value="سداد الديون - رد ديون">رد ديون</option>
+</optgroup>
+<optgroup label="📈 ادخار واستثمار">
+<option value="ادخار واستثمار - ادخار">ادخار</option>
+</optgroup>
+<optgroup label="👤 شخصي">
+<option value="شخصي - علاج">علاج</option>
+</optgroup>
+<optgroup label="• أخرى">
+<option value="أخرى - متفرقات">متفرقات</option>
+</optgroup>
+</select>
+</div>
+<button type="button" class="btn ghost small-btn" data-act="split-on" style="justify-self:start">🔀 تقسيم على أكثر من بند</button>
+<div class="row2">
+<div class="field">
+<label for="e-wallet">دفعت من</label>
+<select id="e-wallet">
+<option value="bank" selected="">البنك</option>
+<option value="cash">كاش</option>
+<option value="savings">مدخرات سابقة</option>
+</select>
+</div>
+<div class="field">
+<label for="e-method">طريقة الدفع</label>
+<select id="e-method">
+<option value="" selected="">—</option>
+<option value="مدى">مدى</option>
+<option value="مدى · Apple Pay">مدى · Apple Pay</option>
+<option value="فيزا">فيزا</option>
+<option value="فيزا · Apple Pay">فيزا · Apple Pay</option>
+<option value="ماستركارد">ماستركارد</option>
+<option value="STC Pay">STC Pay</option>
+<option value="نقداً">نقداً</option>
+<option value="تحويل بنكي">تحويل بنكي</option>
+<option value="أخرى">أخرى</option>
+</select>
+</div>
+</div>
+<div class="field">
+<label for="e-merchant">المتجر أو الوصف</label>
+<input id="e-merchant" type="text" dir="auto" value="UBER">
+</div>
+<div class="row2">
+<div class="field">
+<label for="e-date">التاريخ والوقت</label>
+<input id="e-date" type="datetime-local" value="2026-11-09T18:20">
+</div>
+<div class="field">
+<label for="e-bm">يُحسب في شهر</label>
+<select id="e-bm">
+<option value="" selected="">حسب التاريخ (نوفمبر 2026)</option>
+<option value="2026-12">الشهر التالي: ديسمبر 2026</option>
+<option value="2026-10">الشهر السابق: أكتوبر 2026</option>
+</select>
+</div>
+</div>
+<div class="field">
+<label for="e-note">ملاحظة</label>
+<input id="e-note" type="text" dir="auto" value="">
+</div>
+<label class="check">
+<input type="checkbox" id="e-reimb" checked=""> سيُسترد هذا المبلغ أو جزء منه</label>
+<div class="row2 reimbbox">
+<div class="field">
+<label for="e-rfrom">من؟</label>
+<input id="e-rfrom" type="text" dir="auto" list="e-rnames" value="الشركة" placeholder="الشركة، صديق…">
+<datalist id="e-rnames">
+<option value="الشركة">
+</option>
+<option value="بطاقة الفيزا">
+</option>
+<option value="أخي">
+</option>
+<option value="سالم">
+</option>
+</datalist>
+</div>
+<div class="field">
+<label for="e-ramt">المبلغ المسترد (ر.س)</label>
+<input id="e-ramt" type="text" inputmode="decimal" value="250" placeholder="كامل المبلغ">
+</div>
+</div>
+<div class="small muted">استلمت 100 ر.س · باقي 150 ر.س <button class="linkbtn" data-act="reimb-undo" data-id="t08">تراجع عن الاستلام</button>
+</div>
+<label class="check">
+<input type="checkbox" id="e-remember"> طبّق نفس البند على كل عمليات «UBER»</label>
+<div class="btns">
+<button class="btn" data-act="save-edit" style="flex:1">حفظ</button>
+<button class="btn ghost" data-act="del" style="color:var(--bad)">حذف</button>
+</div>
+</div>
+</div>

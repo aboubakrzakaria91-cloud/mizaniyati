@@ -1,0 +1,79 @@
+<div class="segs center" role="tablist" aria-label="طريقة الإضافة">
+<button class="seg" data-addmode="manual" aria-pressed="true">إدخال سريع</button>
+<button class="seg" data-addmode="sms" aria-pressed="false">من رسالة البنك</button>
+</div>
+<div class="card form">
+<div class="segs center">
+<button class="seg" data-dtype="expense" aria-pressed="true">مصروف</button>
+<button class="seg" data-dtype="income" aria-pressed="false">دخل</button>
+</div>
+<div class="amountbox">
+<input id="d-amount" data-dk="mwhhisg0ln13h9" class="amount-in" type="text" inputmode="decimal" placeholder="0" value="" autocomplete="off" aria-label="المبلغ">
+<div class="segs center curseg" role="group" aria-label="العملة">
+<button class="seg" data-dcur="SAR" aria-pressed="true">ريال ر.س</button>
+<button class="seg" data-dcur="EGP" aria-pressed="false">جنيه ج.م</button>
+</div>
+<div class="conv" id="d-conv">
+</div>
+</div>
+<div class="field">
+<label for="d-merchant">على ماذا؟ (المتجر أو الوصف)</label>
+<input id="d-merchant" type="text" dir="auto" placeholder="مثلاً: بنده، مصروف البيت، هدية" value="">
+</div>
+<div class="field" id="d-linebox">
+<span class="lbl">البند <span class="muted">· اكتب الوصف والمبلغ وسيختار التطبيق البند</span>
+</span>
+<div class="chips scroll" role="group" aria-label="القسم">
+<button type="button" class="chip" data-dsec="المنزل" aria-pressed="true">🏠 المنزل</button>
+<button type="button" class="chip" data-dsec="السيارة" aria-pressed="false">🚗 السيارة</button>
+<button type="button" class="chip" data-dsec="الترفيه" aria-pressed="false">☕ الترفيه</button>
+<button type="button" class="chip" data-dsec="اشتراكات" aria-pressed="false">📺 اشتراكات</button>
+<button type="button" class="chip" data-dsec="أقساط" aria-pressed="false">🧾 أقساط</button>
+<button type="button" class="chip" data-dsec="الجمعيات" aria-pressed="false">🔄 الجمعيات</button>
+<button type="button" class="chip" data-dsec="مصر" aria-pressed="false">🇪🇬 مصر</button>
+<button type="button" class="chip" data-dsec="سداد الديون" aria-pressed="false">💳 سداد الديون</button>
+<button type="button" class="chip" data-dsec="ادخار واستثمار" aria-pressed="false">📈 ادخار واستثمار</button>
+<button type="button" class="chip" data-dsec="شخصي" aria-pressed="false">👤 شخصي</button>
+<button type="button" class="chip" data-dsec="أخرى" aria-pressed="false">• أخرى</button>
+</div>
+<div class="chips" role="group" aria-label="البند">
+<button type="button" class="chip " data-dline="المنزل - الإيجار" aria-pressed="false">الإيجار</button>
+<button type="button" class="chip " data-dline="المنزل - المقاضي الشهرية" aria-pressed="false">المقاضي الشهرية</button>
+<button type="button" class="chip " data-dline="المنزل - صيانة المكيفات" aria-pressed="false">صيانة المكيفات</button>
+</div>
+</div>
+<div class="field">
+<span class="lbl">من أين دفعت؟</span>
+<div class="chips">
+<button type="button" class="chip" data-dwallet="bank" aria-pressed="true">البنك <span class="muted small">ر.س</span>
+</button>
+<button type="button" class="chip" data-dwallet="cash" aria-pressed="false">كاش <span class="muted small">ر.س</span>
+</button>
+<button type="button" class="chip" data-dwallet="savings" aria-pressed="false">مدخرات سابقة <span class="muted small">ج.م · لا يُخصم من الراتب</span>
+</button>
+</div>
+</div>
+<div class="row2">
+<div class="field">
+<label for="d-date">التاريخ</label>
+<input id="d-date" type="datetime-local" value="2026-11-15T10:00">
+</div>
+<div class="field">
+<span class="lbl">&nbsp;</span>
+<div class="chips">
+<button type="button" class="chip" data-ddate="0">اليوم</button>
+<button type="button" class="chip" data-ddate="1">أمس</button>
+</div>
+</div>
+</div>
+<div class="field">
+<label for="d-note">ملاحظة (اختياري)</label>
+<input id="d-note" type="text" dir="auto" value="">
+</div>
+<label class="check">
+<input type="checkbox" id="d-reimb"> سيُسترد هذا المبلغ أو جزء منه</label>
+<div class="btns">
+<button class="btn big-btn" data-act="save-draft" style="flex:2">حفظ</button>
+<button class="btn ghost big-btn" data-act="save-split-draft" style="flex:1">🔀 حفظ وتقسيم</button>
+</div>
+</div>

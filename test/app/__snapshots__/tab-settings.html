@@ -1,0 +1,575 @@
+<div class="card" style="display:grid;gap:12px">
+<h2 style="margin:0">الشهر والراتب</h2>
+<div class="row2">
+<div class="field">
+<label for="s-income">الراتب الشهري المخطط (ر.س)</label>
+<input id="s-income" type="text" inputmode="decimal" value="12000">
+</div>
+<div class="field">
+<label for="s-rate">سعر الريال بالجنيه</label>
+<input id="s-rate" type="text" inputmode="decimal" value="13.5">
+</div>
+</div>
+<div class="row2">
+<div class="field">
+<label for="s-start">يبدأ الشهر يوم</label>
+<select id="s-start">
+<option value="1" selected="">1 (بداية الشهر)</option>
+<option value="2">2</option>
+<option value="3">3</option>
+<option value="4">4</option>
+<option value="5">5</option>
+<option value="6">6</option>
+<option value="7">7</option>
+<option value="8">8</option>
+<option value="9">9</option>
+<option value="10">10</option>
+<option value="11">11</option>
+<option value="12">12</option>
+<option value="13">13</option>
+<option value="14">14</option>
+<option value="15">15</option>
+<option value="16">16</option>
+<option value="17">17</option>
+<option value="18">18</option>
+<option value="19">19</option>
+<option value="20">20</option>
+<option value="21">21</option>
+<option value="22">22</option>
+<option value="23">23</option>
+<option value="24">24</option>
+<option value="25">25</option>
+<option value="26">26</option>
+<option value="27">27</option>
+<option value="28">28</option>
+</select>
+</div>
+<div class="field">
+<label for="s-early">الراتب المبكر</label>
+<select id="s-early">
+<option value="on" selected="">يُحسب للشهر التالي</option>
+<option value="off">حسب تاريخه</option>
+</select>
+</div>
+</div>
+<div class="row2">
+<div class="field">
+<label for="s-surplus">مبلغ شهري للسداد أو الادخار (ر.س)</label>
+<input id="s-surplus" type="text" inputmode="decimal" value="" placeholder="تلقائي: 1,110" disabled="">
+<label class="check small">
+<input type="checkbox" id="s-sauto" checked=""> تلقائي: كل ما يتبقى بعد الخطة</label>
+</div>
+<div class="field">
+<label for="s-sdebt">يذهب إلى</label>
+<select id="s-sdebt">
+<option value="">—</option>
+<option value="d1" selected="">بطاقة الفيزا</option>
+<option value="d2">أخي (قرض)</option>
+<option value="g1">⭐ صندوق طوارئ</option>
+</select>
+</div>
+</div>
+<div class="field">
+<label for="s-mesec">قسمي الشخصي (لاقتراح البنود)</label>
+<select id="s-mesec">
+<option>المنزل</option>
+<option>السيارة</option>
+<option>الترفيه</option>
+<option>اشتراكات</option>
+<option>أقساط</option>
+<option>الجمعيات</option>
+<option>مصر</option>
+<option>سداد الديون</option>
+<option>ادخار واستثمار</option>
+<option selected="">شخصي</option>
+<option>أخرى</option>
+</select>
+</div>
+<p class="small muted" style="margin:0">الراتب الذي يصل في آخر 7 أيام من الشهر يُحسب للشهر التالي. ويمكنك نقل أي عملية لشهر آخر من شاشة تعديلها.</p>
+<div class="field">
+<span class="lbl">شكل الأرقام</span>
+<div class="segs">
+<button class="seg" data-digits="latn" aria-pressed="true">123</button>
+<button class="seg" data-digits="arab" aria-pressed="false">١٢٣</button>
+</div>
+</div>
+</div>
+<details class="card" data-set="wallets">
+<summary>المحافظ ومصادر الفلوس</summary>
+<p class="small muted" style="margin-top:0">كل عملية تُدفع من محفظة. المحافظ «من الراتب» تُخصم من ميزانية الشهر، أما «لا تُخصم» مثل المدخرات فتُسجَّل في إجمالي صرفك فقط. اكتب الرصيد الافتتاحي ليظهر لك الرصيد الحالي.</p>
+<div class="wallets">
+<div class="wallet">
+<div class="row2">
+<div class="field">
+<label for="w-n-0">الاسم</label>
+<input id="w-n-0" type="text" dir="auto" data-wallet="0" data-wf="n" value="البنك">
+</div>
+<div class="field">
+<label for="w-o-0">الرصيد الافتتاحي (ر.س)</label>
+<input id="w-o-0" type="text" inputmode="decimal" data-wallet="0" data-wf="open" value="5000" placeholder="0">
+</div>
+</div>
+<div class="row2">
+<div class="field">
+<label for="w-c-0">العملة</label>
+<select id="w-c-0" data-wallet="0" data-wf="cur">
+<option value="SAR" selected="">ريال</option>
+<option value="EGP">جنيه</option>
+</select>
+</div>
+<div class="field">
+<label for="w-b-0">من الراتب؟</label>
+<select id="w-b-0" data-wallet="0" data-wf="budget">
+<option value="1" selected="">نعم، تُخصم من الراتب</option>
+<option value="0">لا تُخصم (مدخرات)</option>
+</select>
+</div>
+</div>
+<div class="wallet-foot">
+<span>الرصيد الحالي: <b class="num">6,586 ر.س</b>
+</span>
+</div>
+</div>
+<div class="wallet">
+<div class="row2">
+<div class="field">
+<label for="w-n-1">الاسم</label>
+<input id="w-n-1" type="text" dir="auto" data-wallet="1" data-wf="n" value="كاش">
+</div>
+<div class="field">
+<label for="w-o-1">الرصيد الافتتاحي (ر.س)</label>
+<input id="w-o-1" type="text" inputmode="decimal" data-wallet="1" data-wf="open" value="300" placeholder="0">
+</div>
+</div>
+<div class="row2">
+<div class="field">
+<label for="w-c-1">العملة</label>
+<select id="w-c-1" data-wallet="1" data-wf="cur">
+<option value="SAR" selected="">ريال</option>
+<option value="EGP">جنيه</option>
+</select>
+</div>
+<div class="field">
+<label for="w-b-1">من الراتب؟</label>
+<select id="w-b-1" data-wallet="1" data-wf="budget">
+<option value="1" selected="">نعم، تُخصم من الراتب</option>
+<option value="0">لا تُخصم (مدخرات)</option>
+</select>
+</div>
+</div>
+<div class="wallet-foot">
+<span>الرصيد الحالي: <b class="num">300 ر.س</b>
+</span>
+<button class="btn ghost small-btn" data-delwallet="1" style="color:var(--bad)">حذف</button>
+</div>
+</div>
+<div class="wallet">
+<div class="row2">
+<div class="field">
+<label for="w-n-2">الاسم</label>
+<input id="w-n-2" type="text" dir="auto" data-wallet="2" data-wf="n" value="مدخرات سابقة">
+</div>
+<div class="field">
+<label for="w-o-2">الرصيد الافتتاحي (ج.م)</label>
+<input id="w-o-2" type="text" inputmode="decimal" data-wallet="2" data-wf="open" value="20000" placeholder="0">
+</div>
+</div>
+<div class="row2">
+<div class="field">
+<label for="w-c-2">العملة</label>
+<select id="w-c-2" data-wallet="2" data-wf="cur">
+<option value="SAR">ريال</option>
+<option value="EGP" selected="">جنيه</option>
+</select>
+</div>
+<div class="field">
+<label for="w-b-2">من الراتب؟</label>
+<select id="w-b-2" data-wallet="2" data-wf="budget">
+<option value="1">نعم، تُخصم من الراتب</option>
+<option value="0" selected="">لا تُخصم (مدخرات)</option>
+</select>
+</div>
+</div>
+<div class="wallet-foot">
+<span>الرصيد الحالي: <b class="num">18,000 ج.م</b>
+</span>
+<button class="btn ghost small-btn" data-delwallet="2" style="color:var(--bad)">حذف</button>
+</div>
+</div>
+</div>
+<button class="btn ghost" data-act="add-wallet">＋ محفظة جديدة</button>
+</details>
+<details class="card" data-set="lines">
+<summary>البنود والخطة الشهرية</summary>
+<p class="small muted" style="margin-top:0">نفس بنود ملف الإكسيل. عدّل المبلغ المخطط لكل بند، وبنود مصر تُكتب بالجنيه وتتحول للريال تلقائياً. إجمالي الخطة الآن: <b>10,881 ر.س</b> من راتب 12,000 ر.س.</p>
+<div class="btns" style="margin-bottom:10px">
+<button class="btn ghost" data-act="plan-suggest">اقترح الخطة من صرف الشهر السابق</button>
+</div>
+<div class="secblock">
+<div class="sechead">🏠 المنزل <span class="muted small">4,500 ر.س</span>
+</div>
+<div class="linerow">
+<span class="lname">
+<input type="text" dir="auto" aria-label="اسم البند" data-line="0" data-lf="n" value="الإيجار">
+</span>
+<select aria-label="النوع" data-line="0" data-lf="t">
+<option value="Needs" selected="">ضروريات</option>
+<option value="Wants">كماليات</option>
+<option value="Goals">أهداف</option>
+<option value="Safe">ادخار وأمان</option>
+</select>
+<span class="planin">
+<input type="text" inputmode="decimal" aria-label="المخطط" data-line="0" data-lf="plan" value="3000" placeholder="0">
+<span class="muted small">ر.س</span>
+</span>
+<button class="iconbtn sm" data-askdel="0" aria-label="حذف البند">✕</button>
+</div>
+<div class="linerow">
+<span class="lname">
+<input type="text" dir="auto" aria-label="اسم البند" data-line="1" data-lf="n" value="المقاضي الشهرية">
+</span>
+<select aria-label="النوع" data-line="1" data-lf="t">
+<option value="Needs" selected="">ضروريات</option>
+<option value="Wants">كماليات</option>
+<option value="Goals">أهداف</option>
+<option value="Safe">ادخار وأمان</option>
+</select>
+<span class="planin">
+<input type="text" inputmode="decimal" aria-label="المخطط" data-line="1" data-lf="plan" value="1200" placeholder="0">
+<span class="muted small">ر.س</span>
+</span>
+<button class="iconbtn sm" data-askdel="1" aria-label="حذف البند">✕</button>
+</div>
+<div class="linerow">
+<span class="lname">
+<input type="text" dir="auto" aria-label="اسم البند" data-line="2" data-lf="n" value="صيانة المكيفات">
+<span class="small muted">كل 2 أشهر · من نوفمبر 2026</span>
+</span>
+<select aria-label="النوع" data-line="2" data-lf="t">
+<option value="Needs" selected="">ضروريات</option>
+<option value="Wants">كماليات</option>
+<option value="Goals">أهداف</option>
+<option value="Safe">ادخار وأمان</option>
+</select>
+<span class="planin">
+<input type="text" inputmode="decimal" aria-label="المخطط" data-line="2" data-lf="plan" value="300" placeholder="0">
+<span class="muted small">ر.س</span>
+</span>
+<button class="iconbtn sm" data-askdel="2" aria-label="حذف البند">✕</button>
+</div>
+</div>
+<div class="secblock">
+<div class="sechead">🚗 السيارة <span class="muted small">1,850 ر.س</span>
+</div>
+<div class="linerow">
+<span class="lname">
+<input type="text" dir="auto" aria-label="اسم البند" data-line="3" data-lf="n" value="قسط السيارة">
+</span>
+<select aria-label="النوع" data-line="3" data-lf="t">
+<option value="Needs" selected="">ضروريات</option>
+<option value="Wants">كماليات</option>
+<option value="Goals">أهداف</option>
+<option value="Safe">ادخار وأمان</option>
+</select>
+<span class="planin">
+<input type="text" inputmode="decimal" aria-label="المخطط" data-line="3" data-lf="plan" value="1450" placeholder="0">
+<span class="muted small">ر.س</span>
+</span>
+<button class="iconbtn sm" data-askdel="3" aria-label="حذف البند">✕</button>
+</div>
+<div class="linerow">
+<span class="lname">
+<input type="text" dir="auto" aria-label="اسم البند" data-line="4" data-lf="n" value="بنزين">
+</span>
+<select aria-label="النوع" data-line="4" data-lf="t">
+<option value="Needs" selected="">ضروريات</option>
+<option value="Wants">كماليات</option>
+<option value="Goals">أهداف</option>
+<option value="Safe">ادخار وأمان</option>
+</select>
+<span class="planin">
+<input type="text" inputmode="decimal" aria-label="المخطط" data-line="4" data-lf="plan" value="400" placeholder="0">
+<span class="muted small">ر.س</span>
+</span>
+<button class="iconbtn sm" data-askdel="4" aria-label="حذف البند">✕</button>
+</div>
+</div>
+<div class="secblock">
+<div class="sechead">☕ الترفيه <span class="muted small">850 ر.س</span>
+</div>
+<div class="linerow">
+<span class="lname">
+<input type="text" dir="auto" aria-label="اسم البند" data-line="5" data-lf="n" value="مطاعم">
+</span>
+<select aria-label="النوع" data-line="5" data-lf="t">
+<option value="Needs">ضروريات</option>
+<option value="Wants" selected="">كماليات</option>
+<option value="Goals">أهداف</option>
+<option value="Safe">ادخار وأمان</option>
+</select>
+<span class="planin">
+<input type="text" inputmode="decimal" aria-label="المخطط" data-line="5" data-lf="plan" value="600" placeholder="0">
+<span class="muted small">ر.س</span>
+</span>
+<button class="iconbtn sm" data-askdel="5" aria-label="حذف البند">✕</button>
+</div>
+<div class="linerow">
+<span class="lname">
+<input type="text" dir="auto" aria-label="اسم البند" data-line="6" data-lf="n" value="كوفي شوب">
+</span>
+<select aria-label="النوع" data-line="6" data-lf="t">
+<option value="Needs">ضروريات</option>
+<option value="Wants" selected="">كماليات</option>
+<option value="Goals">أهداف</option>
+<option value="Safe">ادخار وأمان</option>
+</select>
+<span class="planin">
+<input type="text" inputmode="decimal" aria-label="المخطط" data-line="6" data-lf="plan" value="250" placeholder="0">
+<span class="muted small">ر.س</span>
+</span>
+<button class="iconbtn sm" data-askdel="6" aria-label="حذف البند">✕</button>
+</div>
+</div>
+<div class="secblock">
+<div class="sechead">📺 اشتراكات <span class="muted small">120 ر.س</span>
+</div>
+<div class="linerow">
+<span class="lname">
+<input type="text" dir="auto" aria-label="اسم البند" data-line="7" data-lf="n" value="الاشتراكات الرقمية">
+</span>
+<select aria-label="النوع" data-line="7" data-lf="t">
+<option value="Needs" selected="">ضروريات</option>
+<option value="Wants">كماليات</option>
+<option value="Goals">أهداف</option>
+<option value="Safe">ادخار وأمان</option>
+</select>
+<span class="planin">
+<input type="text" inputmode="decimal" aria-label="المخطط" data-line="7" data-lf="plan" value="120" placeholder="0">
+<span class="muted small">ر.س</span>
+</span>
+<button class="iconbtn sm" data-askdel="7" aria-label="حذف البند">✕</button>
+</div>
+</div>
+<div class="secblock">
+<div class="sechead">🧾 أقساط <span class="muted small">391 ر.س</span>
+</div>
+<div class="linerow">
+<span class="lname">
+<input type="text" dir="auto" aria-label="اسم البند" data-line="8" data-lf="n" value="تابي">
+</span>
+<select aria-label="النوع" data-line="8" data-lf="t">
+<option value="Needs" selected="">ضروريات</option>
+<option value="Wants">كماليات</option>
+<option value="Goals">أهداف</option>
+<option value="Safe">ادخار وأمان</option>
+</select>
+<span class="planin">
+<input type="text" inputmode="decimal" aria-label="المخطط" data-line="8" data-lf="plan" value="391.06" placeholder="0">
+<span class="muted small">ر.س</span>
+</span>
+<button class="iconbtn sm" data-askdel="8" aria-label="حذف البند">✕</button>
+</div>
+</div>
+<div class="secblock">
+<div class="sechead">🔄 الجمعيات <span class="muted small">1,000 ر.س</span>
+</div>
+<div class="linerow">
+<span class="lname">
+<input type="text" dir="auto" aria-label="اسم البند" data-line="9" data-lf="n" value="جمعية العائلة">
+</span>
+<select aria-label="النوع" data-line="9" data-lf="t">
+<option value="Needs">ضروريات</option>
+<option value="Wants">كماليات</option>
+<option value="Goals">أهداف</option>
+<option value="Safe" selected="">ادخار وأمان</option>
+</select>
+<span class="planin">
+<input type="text" inputmode="decimal" aria-label="المخطط" data-line="9" data-lf="plan" value="1000" placeholder="0">
+<span class="muted small">ر.س</span>
+</span>
+<button class="iconbtn sm" data-askdel="9" aria-label="حذف البند">✕</button>
+</div>
+</div>
+<div class="secblock">
+<div class="sechead">🇪🇬 مصر <span class="muted small">370 ر.س</span>
+</div>
+<div class="linerow">
+<span class="lname">
+<input type="text" dir="auto" aria-label="اسم البند" data-line="10" data-lf="n" value="مصروف الأهل">
+</span>
+<select aria-label="النوع" data-line="10" data-lf="t">
+<option value="Needs" selected="">ضروريات</option>
+<option value="Wants">كماليات</option>
+<option value="Goals">أهداف</option>
+<option value="Safe">ادخار وأمان</option>
+</select>
+<span class="planin">
+<input type="text" inputmode="decimal" aria-label="المخطط" data-line="10" data-lf="plan" value="5000" placeholder="0">
+<span class="muted small">ج.م</span>
+</span>
+<button class="iconbtn sm" data-askdel="10" aria-label="حذف البند">✕</button>
+</div>
+</div>
+<div class="secblock">
+<div class="sechead">💳 سداد الديون <span class="muted small">500 ر.س</span>
+</div>
+<div class="linerow">
+<span class="lname">
+<input type="text" dir="auto" aria-label="اسم البند" data-line="11" data-lf="n" value="رد ديون">
+</span>
+<select aria-label="النوع" data-line="11" data-lf="t">
+<option value="Needs">ضروريات</option>
+<option value="Wants">كماليات</option>
+<option value="Goals">أهداف</option>
+<option value="Safe" selected="">ادخار وأمان</option>
+</select>
+<span class="planin">
+<input type="text" inputmode="decimal" aria-label="المخطط" data-line="11" data-lf="plan" value="500" placeholder="0">
+<span class="muted small">ر.س</span>
+</span>
+<button class="iconbtn sm" data-askdel="11" aria-label="حذف البند">✕</button>
+</div>
+</div>
+<div class="secblock">
+<div class="sechead">📈 ادخار واستثمار <span class="muted small">1,000 ر.س</span>
+</div>
+<div class="linerow">
+<span class="lname">
+<input type="text" dir="auto" aria-label="اسم البند" data-line="12" data-lf="n" value="ادخار">
+</span>
+<select aria-label="النوع" data-line="12" data-lf="t">
+<option value="Needs">ضروريات</option>
+<option value="Wants">كماليات</option>
+<option value="Goals">أهداف</option>
+<option value="Safe" selected="">ادخار وأمان</option>
+</select>
+<span class="planin">
+<input type="text" inputmode="decimal" aria-label="المخطط" data-line="12" data-lf="plan" value="1000" placeholder="0">
+<span class="muted small">ر.س</span>
+</span>
+<button class="iconbtn sm" data-askdel="12" aria-label="حذف البند">✕</button>
+</div>
+</div>
+<div class="secblock">
+<div class="sechead">👤 شخصي <span class="muted small">0 ر.س</span>
+</div>
+<div class="linerow">
+<span class="lname">
+<input type="text" dir="auto" aria-label="اسم البند" data-line="13" data-lf="n" value="علاج">
+</span>
+<select aria-label="النوع" data-line="13" data-lf="t">
+<option value="Needs" selected="">ضروريات</option>
+<option value="Wants">كماليات</option>
+<option value="Goals">أهداف</option>
+<option value="Safe">ادخار وأمان</option>
+</select>
+<span class="planin">
+<input type="text" inputmode="decimal" aria-label="المخطط" data-line="13" data-lf="plan" value="" placeholder="0">
+<span class="muted small">ر.س</span>
+</span>
+<button class="iconbtn sm" data-askdel="13" aria-label="حذف البند">✕</button>
+</div>
+</div>
+<div class="secblock">
+<div class="sechead">• أخرى <span class="muted small">300 ر.س</span>
+</div>
+<div class="linerow">
+<span class="lname">
+<input type="text" dir="auto" aria-label="اسم البند" data-line="14" data-lf="n" value="متفرقات">
+</span>
+<select aria-label="النوع" data-line="14" data-lf="t">
+<option value="Needs">ضروريات</option>
+<option value="Wants" selected="">كماليات</option>
+<option value="Goals">أهداف</option>
+<option value="Safe">ادخار وأمان</option>
+</select>
+<span class="planin">
+<input type="text" inputmode="decimal" aria-label="المخطط" data-line="14" data-lf="plan" value="300" placeholder="0">
+<span class="muted small">ر.س</span>
+</span>
+<button class="iconbtn sm" data-askdel="14" aria-label="حذف البند">✕</button>
+</div>
+</div>
+<div class="newline">
+<div class="lbl" style="font-weight:600">＋ بند جديد</div>
+<div class="row2">
+<div class="field">
+<label for="nl-s">القسم</label>
+<input id="nl-s" type="text" dir="auto" list="nl-secs" value="" placeholder="مثلاً: مصر">
+<datalist id="nl-secs">
+<option value="المنزل">
+</option>
+<option value="السيارة">
+</option>
+<option value="الترفيه">
+</option>
+<option value="اشتراكات">
+</option>
+<option value="أقساط">
+</option>
+<option value="الجمعيات">
+</option>
+<option value="مصر">
+</option>
+<option value="سداد الديون">
+</option>
+<option value="ادخار واستثمار">
+</option>
+<option value="شخصي">
+</option>
+<option value="أخرى">
+</option>
+</datalist>
+</div>
+<div class="field">
+<label for="nl-n">اسم البند</label>
+<input id="nl-n" type="text" dir="auto" value="" placeholder="مثلاً: مصاريف المدرسة">
+</div>
+</div>
+<div class="row2">
+<div class="field">
+<label for="nl-p">المبلغ المخطط</label>
+<input id="nl-p" type="text" inputmode="decimal" placeholder="0">
+</div>
+<div class="field">
+<label for="nl-c">العملة / النوع</label>
+<div class="row2 tight">
+<select id="nl-c">
+<option value="SAR">ريال</option>
+<option value="EGP">جنيه</option>
+</select>
+<select id="nl-t">
+<option value="Needs">ضروريات</option>
+<option value="Wants">كماليات</option>
+<option value="Goals">أهداف</option>
+<option value="Safe">ادخار وأمان</option>
+</select>
+</div>
+</div>
+</div>
+<button class="btn" data-act="add-line">إضافة البند</button>
+</div>
+</details>
+<details class="card">
+<summary>تسجيل رسائل البنك بسرعة</summary>
+<ol class="steps">
+<li>
+<b>آيفون:</b> اضغط مطولاً على رسالة البنك ← نسخ ← افتح التطبيق ← ＋ ← «من رسالة البنك» ← الصق.</li>
+<li>
+<b>أندرويد:</b> ثبّت <a href="https://aboubakrzakaria91-cloud.github.io/mizaniyati/mizaniyati.apk" style="color:var(--accent);font-weight:600">تطبيق الأندرويد</a> ليقرأ الرسائل تلقائياً.</li>
+</ol>
+</details>
+<div class="card" style="display:grid;gap:10px">
+<h2 style="margin:0">ملف الإكسيل والبيانات</h2>
+<p class="small muted" style="margin:0">«تصدير Excel» يعطيك ملفاً أعمدته من A إلى I بنفس ترتيب ورقة «الحركات» في ملفك، فتلصقه من الصف 6 ويتحدث «اجمالي الدفع الفعلي». الصرف من المدخرات يُصدَّر بنوع «مصروف من المدخرات» فلا يُخصم من الراتب في الإكسيل.</p>
+<div class="btns">
+<button class="btn" data-act="export">تصدير Excel</button>
+<button class="btn ghost" data-act="backup">حفظ نسخة احتياطية</button>
+<label class="btn ghost" for="restore-file" style="cursor:pointer">استعادة نسخة</label>
+<input id="restore-file" type="file" accept=".json,application/json" hidden="">
+</div>
+<div class="small muted">عدد العمليات: 21</div>
+<div>
+<button class="btn ghost" data-act="clear" style="color:var(--bad)">حذف كل العمليات</button>
+</div>
+</div>

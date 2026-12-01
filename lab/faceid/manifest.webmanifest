@@ -1,0 +1,11 @@
+{
+  "name": "تجربة Face ID",
+  "short_name": "تجربة Face ID",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0c1311",
+  "theme_color": "#0f6b5c"
+}

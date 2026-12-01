@@ -1,0 +1,265 @@
+[
+  {
+    "text": "شراء عبر نقاط البيع\nبطاقة: 4521;مدى-ابل باي\nمبلغ: SAR 86.75\nلدى: PANDA RETAIL CO\nفي: 26-9-27 21:14",
+    "ok": true,
+    "type": "expense",
+    "amount": 86.75,
+    "currency": "SAR",
+    "cat": "groceries",
+    "merchant": "PANDA RETAIL CO",
+    "date": "2026-09-27T21:14",
+    "method": "مدى · Apple Pay •4521",
+    "bank": "",
+    "warnings": []
+  },
+  {
+    "text": "شراء إنترنت\nبطاقة:4521;فيزا\nمن:NETFLIX.COM\nمبلغ:USD 15.99\nفي:27/09/26 03:10",
+    "ok": true,
+    "type": "expense",
+    "amount": 15.99,
+    "currency": "USD",
+    "cat": "subscriptions",
+    "merchant": "NETFLIX.COM",
+    "date": "2026-09-27T03:10",
+    "method": "فيزا •4521",
+    "bank": "",
+    "warnings": [
+      "المبلغ بعملة USD — عدّله إلى الريال إن لزم"
+    ]
+  },
+  {
+    "text": "شراء POS\nبـ 42.00 SAR\nمن BARNS COFFEE\nمدى *7788\nفي 27/09/26 08:05\nالرصيد 5,300.10 SAR",
+    "ok": true,
+    "type": "expense",
+    "amount": 42,
+    "currency": "SAR",
+    "cat": "coffee",
+    "merchant": "BARNS COFFEE",
+    "date": "2026-09-27T08:05",
+    "method": "مدى •7788",
+    "bank": "",
+    "warnings": []
+  },
+  {
+    "text": "POS Purchase\nCard: **7788\nAmount: SAR 1,250.00\nAt: EXTRA STORES\nDate: 2026-09-25 19:40\nAvailable Balance: SAR 12,000.00",
+    "ok": true,
+    "type": "expense",
+    "amount": 1250,
+    "currency": "SAR",
+    "cat": "shopping",
+    "merchant": "EXTRA STORES",
+    "date": "2026-09-25T19:40",
+    "method": "•7788",
+    "bank": "",
+    "warnings": []
+  },
+  {
+    "text": "سحب صراف آلي\nبطاقة: 4521\nمبلغ: 500 ر.س\nالرصيد: ٣٢١٠٫٥٠ ر.س\n٢٠٢٦/٠٩/٢٦ ١٠:٢٢",
+    "ok": true,
+    "type": "expense",
+    "amount": 500,
+    "currency": "SAR",
+    "cat": "cash",
+    "merchant": "صراف آلي",
+    "date": "2026-09-26T10:22",
+    "method": "•4521",
+    "bank": "",
+    "warnings": []
+  },
+  {
+    "text": "حوالة واردة\nمبلغ: SAR 18,500\nمن: وزارة المالية - راتب\nفي: 2026-09-27",
+    "ok": true,
+    "type": "income",
+    "amount": 18500,
+    "currency": "SAR",
+    "cat": "salary",
+    "merchant": "وزارة المالية - راتب",
+    "date": "2026-09-27T12:00",
+    "method": "",
+    "bank": "",
+    "warnings": []
+  },
+  {
+    "text": "حوالة محلية صادرة\nمبلغ: SAR 2000\nإلى: محمد عبدالله\nمن حساب: ***9012\nفي: 26/09/2026 17:30",
+    "ok": true,
+    "type": "expense",
+    "amount": 2000,
+    "currency": "SAR",
+    "cat": "transfers",
+    "merchant": "محمد عبدالله",
+    "date": "2026-09-26T17:30",
+    "method": "•9012",
+    "bank": "ساب",
+    "warnings": []
+  },
+  {
+    "text": "سداد فاتورة\nالمفوتر: STC\nمبلغ: 345.00 ريال\n2026-09-20 09:00",
+    "ok": true,
+    "type": "expense",
+    "amount": 345,
+    "currency": "SAR",
+    "cat": "bills",
+    "merchant": "STC",
+    "date": "2026-09-20T09:00",
+    "method": "",
+    "bank": "",
+    "warnings": []
+  },
+  {
+    "text": "Your OTP is 123456 do not share it",
+    "ok": false,
+    "error": "رسالة رمز تحقق أو عملية مرفوضة — تم تجاهلها",
+    "ignored": true
+  },
+  {
+    "text": "Purchase of SAR 23.50 at JAHEZ on 28/09/26 13:05 with card ending 4521",
+    "ok": true,
+    "type": "expense",
+    "amount": 23.5,
+    "currency": "SAR",
+    "cat": "delivery",
+    "merchant": "JAHEZ",
+    "date": "2026-09-28T13:05",
+    "method": "•4521",
+    "bank": "",
+    "warnings": []
+  },
+  {
+    "text": "استرداد مبلغ 120 SAR من NOON على البطاقة 4521",
+    "ok": true,
+    "type": "income",
+    "amount": 120,
+    "currency": "SAR",
+    "cat": "refund",
+    "merchant": "NOON",
+    "date": "2026-11-30T12:00",
+    "method": "•4521",
+    "bank": "",
+    "warnings": [
+      "لم أجد تاريخاً في الرسالة، استخدمت تاريخ اليوم"
+    ]
+  },
+  {
+    "text": "شراء عبر نقاط البيع\nبطاقة: 4521;مدى\nمبلغ: SAR 150\nلدى: صيدلية النهدي\nفي: 2026-09-28 11:10",
+    "ok": true,
+    "type": "expense",
+    "amount": 150,
+    "currency": "SAR",
+    "cat": "health",
+    "merchant": "صيدلية النهدي",
+    "date": "2026-09-28T11:10",
+    "method": "مدى •4521",
+    "bank": "",
+    "warnings": []
+  },
+  {
+    "text": "حولت لك 500 ريال",
+    "ok": true,
+    "type": "expense",
+    "amount": 500,
+    "currency": "SAR",
+    "cat": "other",
+    "merchant": "",
+    "date": "2026-11-30T12:00",
+    "method": "",
+    "bank": "",
+    "warnings": [
+      "لم أجد تاريخاً في الرسالة، استخدمت تاريخ اليوم"
+    ]
+  },
+  {
+    "text": "خصم 30% على مشترياتك بقيمة 200 ريال",
+    "ok": true,
+    "type": "expense",
+    "amount": 200,
+    "currency": "SAR",
+    "cat": "other",
+    "merchant": "",
+    "date": "2026-11-30T12:00",
+    "method": "",
+    "bank": "",
+    "warnings": [
+      "لم أجد تاريخاً في الرسالة، استخدمت تاريخ اليوم"
+    ]
+  },
+  {
+    "text": "Salary of SAR 12,000.00 has been deposited to your account",
+    "ok": true,
+    "type": "expense",
+    "amount": 12000,
+    "currency": "SAR",
+    "cat": "other",
+    "merchant": "your account",
+    "date": "2026-11-30T12:00",
+    "method": "",
+    "bank": "",
+    "warnings": [
+      "لم أجد تاريخاً في الرسالة، استخدمت تاريخ اليوم"
+    ]
+  },
+  {
+    "text": "شراء\nمبلغ:USD 15.99\nبالريال:SAR 60.12\nلدى:AMAZON",
+    "ok": true,
+    "type": "expense",
+    "amount": 15.99,
+    "currency": "USD",
+    "cat": "shopping",
+    "merchant": "AMAZON",
+    "date": "2026-11-30T12:00",
+    "method": "",
+    "bank": "",
+    "warnings": [
+      "المبلغ بعملة USD — عدّله إلى الريال إن لزم",
+      "لم أجد تاريخاً في الرسالة، استخدمت تاريخ اليوم"
+    ]
+  },
+  {
+    "text": "شراء عبر نقاط البيع\nمن بطاقتك المنتهية بـ 4521 لدى PANDA بمبلغ 86.75 ريال",
+    "ok": true,
+    "type": "expense",
+    "amount": 86.75,
+    "currency": "SAR",
+    "cat": "groceries",
+    "merchant": "بطاقتك المنتهية ب 4521 لدى PANDA بمبلغ 86.75 ريال",
+    "date": "2026-11-30T12:00",
+    "method": "",
+    "bank": "",
+    "warnings": [
+      "لم أجد تاريخاً في الرسالة، استخدمت تاريخ اليوم"
+    ]
+  },
+  {
+    "text": "حوالة صادرة\nمبلغ: 300 ريال\nإلى: كريم أحمد\nمن حساب: ***9012",
+    "ok": true,
+    "type": "expense",
+    "amount": 300,
+    "currency": "SAR",
+    "cat": "transport",
+    "merchant": "كريم أحمد",
+    "date": "2026-11-30T12:00",
+    "method": "•9012",
+    "bank": "ساب",
+    "warnings": [
+      "لم أجد تاريخاً في الرسالة، استخدمت تاريخ اليوم"
+    ]
+  },
+  {
+    "text": "شراء POS\nمبلغ: SAR 42\nلدى: BARNS\n29/11/2026\n09:14\nمدى *4521",
+    "ok": true,
+    "type": "expense",
+    "amount": 42,
+    "currency": "SAR",
+    "cat": "coffee",
+    "merchant": "BARNS",
+    "date": "2026-11-29T21:14",
+    "method": "مدى •4521",
+    "bank": "",
+    "warnings": []
+  },
+  {
+    "text": "عملية مرفوضة\nمبلغ: SAR 99\nلدى: NOON",
+    "ok": false,
+    "error": "رسالة رمز تحقق أو عملية مرفوضة — تم تجاهلها",
+    "ignored": true
+  }
+]

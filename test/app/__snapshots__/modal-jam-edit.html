@@ -1,0 +1,94 @@
+<div class="sheet-bg" data-act="close-sheet">
+<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="m-title">
+<h3>
+<span id="m-title">تعديل الجمعية</span>
+<button class="iconbtn" data-act="close-sheet" aria-label="إغلاق">✕</button>
+</h3>
+<div class="field">
+<label for="m-name">اسم الجمعية</label>
+<input id="m-name" type="text" dir="auto" value="جمعية العائلة">
+</div>
+<div class="row2">
+<div class="field">
+<label for="m-amount">القسط الشهري</label>
+<input id="m-amount" type="text" inputmode="decimal" value="1000">
+</div>
+<div class="field">
+<label for="m-cur">العملة</label>
+<select id="m-cur">
+<option value="SAR" selected="">ريال</option>
+<option value="EGP">جنيه</option>
+</select>
+</div>
+</div>
+<div class="row2">
+<div class="field">
+<label for="m-turns">عدد الأدوار</label>
+<input id="m-turns" type="text" inputmode="numeric" value="10">
+</div>
+<div class="field">
+<label for="m-my">رقم دوري</label>
+<input id="m-my" type="text" inputmode="numeric" value="4">
+</div>
+</div>
+<div class="row2">
+<div class="field">
+<label for="m-start">شهر الدور الأول</label>
+<input id="m-start" type="month" value="2026-08">
+</div>
+<div class="field">
+<label for="m-payout">مبلغ القبض (اختياري)</label>
+<input id="m-payout" type="text" inputmode="decimal" placeholder="القسط × الأدوار" value="">
+</div>
+</div>
+<div class="field">
+<label for="m-line">بند الدفع في الخطة</label>
+<select id="m-line">
+<option value="">— بدون بند —</option>
+<optgroup label="🏠 المنزل">
+<option value="المنزل - الإيجار">الإيجار</option>
+<option value="المنزل - المقاضي الشهرية">المقاضي الشهرية</option>
+<option value="المنزل - صيانة المكيفات">صيانة المكيفات</option>
+</optgroup>
+<optgroup label="🚗 السيارة">
+<option value="السيارة - قسط السيارة">قسط السيارة</option>
+<option value="السيارة - بنزين">بنزين</option>
+</optgroup>
+<optgroup label="☕ الترفيه">
+<option value="الترفيه - مطاعم">مطاعم</option>
+<option value="الترفيه - كوفي شوب">كوفي شوب</option>
+</optgroup>
+<optgroup label="📺 اشتراكات">
+<option value="اشتراكات - الاشتراكات الرقمية">الاشتراكات الرقمية</option>
+</optgroup>
+<optgroup label="🧾 أقساط">
+<option value="أقساط - تابي">تابي</option>
+</optgroup>
+<optgroup label="🔄 الجمعيات">
+<option value="الجمعيات - جمعية العائلة" selected="">جمعية العائلة</option>
+</optgroup>
+<optgroup label="🇪🇬 مصر">
+<option value="مصر - مصروف الأهل">مصروف الأهل</option>
+</optgroup>
+<optgroup label="💳 سداد الديون">
+<option value="سداد الديون - رد ديون">رد ديون</option>
+</optgroup>
+<optgroup label="📈 ادخار واستثمار">
+<option value="ادخار واستثمار - ادخار">ادخار</option>
+</optgroup>
+<optgroup label="👤 شخصي">
+<option value="شخصي - علاج">علاج</option>
+</optgroup>
+<optgroup label="• أخرى">
+<option value="أخرى - متفرقات">متفرقات</option>
+</optgroup>
+</select>
+</div>
+<label class="check">
+<input type="checkbox" id="m-received"> استلمت دوري</label>
+<div class="btns">
+<button class="btn" data-act="m-save" style="flex:1">حفظ</button>
+<button class="btn ghost" data-act="m-del" style="color:var(--bad)">حذف</button>
+</div>
+</div>
+</div>

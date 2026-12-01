@@ -8,14 +8,22 @@
 
 ## البنية
 - `src/parser.js` — قراءة رسائل البنوك والتصنيف التلقائي.
-- `src/app.js`، `src/style.css` — الواجهة.
+- `src/app.js`، `src/style.css` — الواجهة، و`src/index.html` هيكل الصفحة.
 - `pwa/` — ملف التطبيق (manifest) وخدمة العمل بدون إنترنت والأيقونات.
-- `docs/` — النسخة المنشورة على GitHub Pages (تُولَّد بـ `./build.sh`، لا تعدّلها يدوياً).
-- `test/parser.test.js` — أمثلة رسائل: `node test/parser.test.js`.
+- `scripts/build.mjs` — يبني التطبيق في `dist/` (ما ينشره Vercel) ونسخة الأندرويد.
+- `docs/` — النسخة القديمة المنشورة على GitHub Pages، مجمّدة كما هي حتى الانتقال إلى النسخة الجديدة.
+- `test/` — الاختبارات: قراءة الرسائل ولقطات لكل شاشة ببيانات وهمية.
+- `lab/faceid/` — صفحة تجربة Face ID على الآيفون، منشورة كمشروع Vercel منفصل على https://mizaniyati-lab.vercel.app حتى لا يختلط مفتاح التجربة بمفتاح التطبيق الحقيقي.
+
+## التطوير
+- مرة واحدة: `npm install` (يتطلب Node 20 أو أحدث).
+- `npm run dev` — يشغّل التطبيق على http://localhost:8765 ويعيد البناء عند أي تعديل.
+- `npm test` — كل الاختبارات. بعد تغيير مقصود في الشاشات: `npm run test:update` ثم راجع الفروق.
+- `npm run build` — بناء فقط.
 
 ## تطبيق الأندرويد (APK)
 - `android/` — تطبيق أندرويد يعرض نفس الواجهة ويقرأ رسائل البنك تلقائياً (صلاحية READ_SMS).
-- البناء: `./build.sh` ثم `cd android && gradle assembleRelease`، والناتج يُنسخ إلى `docs/mizaniyati.apk`.
+- البناء: `npm run build` ثم `cd android && gradle assembleRelease`، والناتج يُنسخ إلى `docs/mizaniyati.apk`.
 - مفتاح التوقيع في `android/keystore/` ثابت حتى يُثبَّت كل إصدار جديد فوق القديم دون فقدان البيانات.
 
 ## الربط مع ملف الإكسيل

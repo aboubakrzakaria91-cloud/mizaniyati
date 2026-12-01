@@ -1,6 +1,13 @@
 build/
+dist/
 node_modules/
 android/.gradle/
 android/app/build/
 android/build/
 android/local.properties
+
+# Secrets and local Vercel/Neon settings never go in the (public) repo.
+.env
+.env.*
+!.env.example
+.vercel/

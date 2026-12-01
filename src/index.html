@@ -1,10 +1,15 @@
-#!/bin/sh
-# Assemble the single-file page published as the artifact.
-set -e
-cd "$(dirname "$0")"
-mkdir -p build docs
-{
-cat <<'HEAD'
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f6b5c">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<style>html,body{margin:0}body{padding-top:env(safe-area-inset-top,0px)}[hidden]{display:none!important}</style>
+<script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js')})}</script>
 <title>ميزانيتي</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ميزانيتي">
@@ -12,10 +17,10 @@ cat <<'HEAD'
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Readex+Pro:wght@400;500;600;700&display=swap">
 <style>
-HEAD
-cat src/style.css
-cat <<'MID'
+<!-- inline: src/style.css -->
 </style>
+</head>
+<body>
 <div dir="rtl" lang="ar">
 <div class="wrap">
   <header class="top">
@@ -44,42 +49,12 @@ cat <<'MID'
 <div class="toast" id="toast" hidden role="status"></div>
 </div>
 <script>
-MID
-sed '/^if (typeof module/,$d' src/parser.js
-cat src/plan.js
-cat <<'MID2'
+<!-- inline: src/parser.js (browser) -->
+<!-- inline: src/plan.js -->
 </script>
 <script>
-MID2
-cat src/app.js
-echo '</script>'
-} > build/artifact.html
+<!-- inline: src/app.js -->
+</script>
 
-# Standalone installable web app (PWA) for the iPhone home screen.
-python3 - <<'PY'
-html = open("build/artifact.html", encoding='utf-8').read()
-cut = html.index('</style>') + len('</style>')
-head, body = html[:cut], html[cut:]
-pre = """<!doctype html>
-<html lang="ar" dir="rtl">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0f6b5c">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icons/icon-180.png">
-<link rel="icon" type="image/png" href="icons/icon-192.png">
-<style>html,body{margin:0}body{padding-top:env(safe-area-inset-top,0px)}[hidden]{display:none!important}</style>
-<script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js')})}</script>
-"""
-import os
-os.makedirs('docs/icons', exist_ok=True)
-open('docs/index.html', 'w', encoding='utf-8').write(pre + head + '\n</head>\n<body>' + body + '\n</body>\n</html>\n')
-PY
-cp pwa/manifest.webmanifest pwa/sw.js docs/
-cp pwa/icons/*.png docs/icons/ 2>/dev/null || true
-
-# Android app (APK) bundles the same page; no service worker inside the app.
-mkdir -p android/app/src/main/assets
-sed "/navigator.serviceWorker.register/d" docs/index.html > android/app/src/main/assets/index.html
+</body>
+</html>
