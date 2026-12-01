@@ -5,3 +5,8 @@ build
 test
 lab
 .claude
+
+# Personal screenshots that may sit in the project folder.
+*.jpg
+*.jpeg
+*.heic
