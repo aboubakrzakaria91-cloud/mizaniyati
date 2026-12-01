@@ -1,0 +1,65 @@
+[
+  {
+    "id": "rajhi-pos-applepay",
+    "sender": "AlRajhiBank",
+    "text": "شراء عبر نقاط البيع\nبطاقة:5678 ;فيزا-ابل باي\nلدى:DUNKIN 10\nمبلغ:SAR 27\nرصيد:SAR 9876.54\n1/12/26 12:51",
+    "expect": { "ok": true, "type": "expense", "amount": 27, "currency": "SAR", "cat": "coffee", "merchant": "DUNKIN 10", "date": "2026-12-01T12:51", "method": "فيزا · Apple Pay •5678", "bank": "الراجحي" },
+    "todo": "bank should come from the sender name (AlRajhiBank)"
+  },
+  {
+    "id": "rajhi-savings-profit",
+    "sender": "AlRajhiBank",
+    "text": "ايداع:الأرباح الشهرية لحساب الادخار\nمبلغ:SAR 0.06\nإلى:4321\n1/12/26 08:37",
+    "expect": { "ok": true, "type": "income", "amount": 0.06, "currency": "SAR", "date": "2026-12-01T08:37", "bank": "الراجحي" },
+    "todo": "«حساب» is read as bank «ساب»; bank should come from the sender. Amount format to confirm from copied text"
+  },
+  {
+    "id": "rajhi-otp",
+    "sender": "AlRajhiBank",
+    "text": "كلمة مرور صالحة لمرة واحدة\nرمز: 1111\nلـ: توثيق جهاز – الهاتف المصرفي",
+    "expect": { "ok": false }
+  },
+  {
+    "id": "rajhi-new-device-notice",
+    "sender": "AlRajhiBank",
+    "text": "تم تسجيل الدخول إلى حسابك من جهاز جديد. إن لم تكن أنت، فضلاً قم بتغيير كلمة المرور و التواصل معنا على 8001234567",
+    "expect": { "ok": false }
+  },
+  {
+    "id": "enbd-otp",
+    "sender": "EmiratesNBD",
+    "text": "To authorize your login access through online/Mobile Banking, please use the authentication code 12345.",
+    "expect": { "ok": false }
+  },
+  {
+    "id": "enbd-maintenance-notice",
+    "sender": "EmiratesNBD",
+    "text": "Dear Customer,\nDue to scheduled updates, Emirates NBD Online and Mobile Banking Services will not be available on Friday November 20th  from 01:00 AM until 05:00 AM.\n\nYour understanding is greatly appreciated.\n\nFor more information, please contact us at 8001234567",
+    "expect": { "ok": false }
+  },
+  {
+    "id": "stc-incoming-transfer",
+    "sender": "STC Bank",
+    "text": "حوالة داخلية واردة\nبـ:500 رس\nمن:A SAMPLE\nمن:123\nفي:26/11/26 16:41",
+    "expect": { "ok": true, "type": "income", "amount": 500, "currency": "SAR", "cat": "transfer_in", "merchant": "A SAMPLE", "date": "2026-11-26T16:41" }
+  },
+  {
+    "id": "stc-topup-from-own-card",
+    "sender": "STC Bank",
+    "text": "إضافة أموال لحسابك\nبـ:3200.00 ر.س\nعبر:*1234\nفي:29-11-2026 16:45",
+    "expect": { "ok": true, "type": "internal", "amount": 3200, "currency": "SAR", "date": "2026-11-29T16:45" },
+    "todo": "money moved between his own accounts must not count as spending or income"
+  },
+  {
+    "id": "stc-otp-with-amount",
+    "sender": "STC Bank",
+    "text": "رمز التحقق 2222 لـ: التحويل الدولي\nبـ: 2,350.40 ريال\n*لا تشارك الرمز",
+    "expect": { "ok": false }
+  },
+  {
+    "id": "stc-western-union",
+    "sender": "STC Bank",
+    "text": "حوالة صادرة دولية (ويسترن يونيون)\nمبلغ: 2,350.40 ر.س\nرسوم:0.00 ر.س\nMTCN:1234567890\nإلى: SARA MOHAMED HASSAN\nدولة:مصر\nفي:29/11/26 16:48",
+    "expect": { "ok": true, "type": "expense", "amount": 2350.4, "currency": "SAR", "cat": "transfers", "merchant": "SARA MOHAMED HASSAN", "date": "2026-11-29T16:48" }
+  }
+]
