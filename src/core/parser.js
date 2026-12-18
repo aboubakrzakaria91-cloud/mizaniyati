@@ -140,13 +140,23 @@ function curCode(c) {
   return x;
 }
 
+// Three capital letters right next to a number that are not a known currency are still a currency («50.00 BTC»):
+// better flagged as foreign than counted as riyals. Common bank words are not currencies.
+const NOT_CUR = /^(POS|ATM|VAT|SMS|OTP|CVV|PIN|KSA|IBAN|REF|NO|CARD|ACC|BAL|AMT|THE|AND|FOR|VIA|ON|AT)$/;
+function codeNear(text, m) {
+  const after = text.slice(m.index + m[0].length).match(/^[ \t]*([A-Z]{3})(?![A-Za-z])/);
+  if (after && !NOT_CUR.test(after[1])) return after[1];
+  const before = text.slice(Math.max(0, m.index - 5), m.index).match(/(?:^|[^A-Za-z])([A-Z]{3})[ \t]*$/);
+  return before && !NOT_CUR.test(before[1]) ? before[1] : null;
+}
+
 function moneyIn(text) {
   const out = [];
   MONEY.lastIndex = 0;
   let m;
   while ((m = MONEY.exec(text))) {
     if (m[0] === '') { MONEY.lastIndex++; continue; }
-    const cur = curCode(m[1] || m[3]);
+    const cur = curCode(m[1] || m[3]) || codeNear(text, m);
     const labelled = AMOUNT_LABEL.test(text.slice(Math.max(0, m.index - 14), m.index));
     if (!cur && !labelled) continue; // a bare number: date, card, account, reference…
     out.push({ amount: parseFloat(m[2]), cur, labelled, idx: m.index });
@@ -182,21 +192,21 @@ function extractAmount(raw) {
 // ---- what kind of message is this? ----
 const RX = {
   otp: /(رمز\s*(?:التحقق|التفعيل|الدخول|الأمان|الامان|سري|السري|المرور)|رمز\s*[:：]\s*\d|كود\s*(?:التحقق|التفعيل|الدخول)?\s*[:：]?\s*\d|كلمة\s*(?:المرور|السر)\s*(?:صالحة|لمرة|المؤقتة)|لمرة واحدة|\bOTP\b|one[- ]?time\s*(?:password|code|pin)|verification code|authentication code|security code|activation code|passcode)/i,
-  declined: /(مرفوض|تم رفض|رفض العملية|declined|rejected|غير ناجح|لم تتم العملية بنجاح|تعذر إتمام|تعذر تنفيذ|transaction failed|failed transaction|رصيد غير كاف|insufficient)/i,
+  declined: /(مرفوض|تم رفض|رفض العملية|declined|rejected|غير ناجح|لم تتم العملية|تعذر إتمام|تعذر تنفيذ|transaction failed|failed transaction|رصيد غير كاف|عدم كفاية|insufficient)/i,
   // Strong notices are never transactions, even when they mention one (fraud checks, reminders, logins).
-  noticeStrong: /(هل قمت|did you (?:make|authori[sz]e)|قسطك القادم|القسط القادم|سيتم خصم|سيتم سداد|will be debited|is due|المبلغ المستحق|الحد الأدنى للسداد|minimum payment|كشف حساب|صدرت فاتورتك|فاتورتك بمبلغ|تسجيل الدخول|تم الدخول|جهاز جديد|logged in|new device|تحديث الأنظمة|خارج الخدمة|scheduled updates|will not be available|maintenance)/i,
+  noticeStrong: /(هل قمت|did you (?:make|authori[sz]e)|قسطك القادم|القسط القادم|سيتم خصم|سيتم سداد|will be debited|is due|\bdue on\b|\bpayment due\b|المبلغ المستحق|مستحق[ةه]?\s+(?:ال)?(?:سداد|دفع)|^\s*تذكير|الحد الأدنى للسداد|minimum payment|كشف حساب|صدرت فاتورتك|فاتورتك بمبلغ|تسجيل الدخول|تم الدخول|جهاز جديد|logged in|new device|تحديث الأنظمة|خارج الخدمة|scheduled updates|will not be available|maintenance)/i,
   notice: /(موعد استحقاق|تاريخ الاستحقاق|due date|upcoming|statement|reminder|تذكير)/i,
   promo: /(خصم\s*\d+\s*[%٪]|\d+\s*[%٪]\s*(?:خصم|off)|عرض|عروض|اربح|احصل على|سارع|تمويل حتى|\boffer|promo|cashback|كاش ?باك|\bwin\b)/i,
   internal: /(إضافة أموال لحساب|اضافة اموال لحساب|إضافة أموال إلى حساب|شحن (?:المحفظة|محفظة|الحساب)|تحويل بين حسابات|بين حساباتك|between your (?:own )?accounts|own account transfer|سداد (?:البطاقة|بطاقة) الائتمان|سداد بطاقتك|لبطاقتك الائتمانية|credit card payment|payment received for your credit card)/i,
   refund: /(استرداد|مسترد|مسترجع|استرجاع|\brefund|\breversal|\breversed|عكس عملية|عملية عكسية|إلغاء عملية|الغاء عملية)/i,
-  income: /(راتب|\bsalary|\bpayroll|إيداع|ايداع|\bdeposit(?:ed)?\b|وارد[ةه]?(?![ء-ي])|\bincoming\b|credited to your|has been credited|received from|وصلتك|إلى حسابك من|الى حسابك من)/i,
+  income: /(راتب|\bsalary|\bpayroll|إيداع|ايداع|\bdeposit(?:ed)?\b|وارد[ةه]?(?![ء-ي])|\bincoming\b|credited to your|has been credited|\breceived\b|posted to your|has been posted|وصلتك|إلى حسابك من|الى حسابك من)/i,
   withdraw: /(سحب|\bATM\b|\bwithdraw(?:al)?\b)/i,
-  transfer: /(حوالة|حواله|تحويل|\btransfer\b|صادر[ةه]?|\boutgoing\b|sent to)/i,
+  transfer: /(حوالة|حواله|تحويل|\btransfer(?:red)?\b|صادر[ةه]?|\boutgoing\b|\bsent\b)/i,
   bill: /(سداد|فاتورة|\bsadad\b|bill payment)/i,
   purchase: /(شراء|\bpurchase\b|\bPOS\b|\bspent\b|payment at)/i,
 };
 // Words that show the message reports a completed transaction (a friend's «حولت لك» has none).
-const HEADER = /(شراء|سحب|حوالة|حواله|تحويل|إيداع|ايداع|استرداد|مسترد|استرجاع|سداد|إضافة أموال|اضافة اموال|خصم من|راتب|\bpurchase\b|\bPOS\b|\bwithdraw|\btransfer\b|\bdeposit|\brefund|\breversal|\bpayment\b|\bsalary|\bdebited|\bcredited|\bspent\b)/i;
+const HEADER = /(شراء|سحب|حوالة|حواله|تحويل|إيداع|ايداع|استرداد|مسترد|استرجاع|سداد|إضافة أموال|اضافة اموال|خصم من|تم خصم|راتب|\bpurchase\b|\bPOS\b|\bwithdraw|\btransfer(?:red)?\b|\bdeposit|\brefund|\breversal|\bpayment\b|\bsalary|\bdebited|\bcredited|\bspent\b|\bsent\b|\breceived\b|\bposted\b)/i;
 
 function classify(t) {
   if (RX.otp.test(t)) return { kind: 'otp' };
@@ -208,7 +218,8 @@ function classify(t) {
   if (RX.internal.test(t)) return { kind: 'txn', header, type: 'internal', sub: 'internal' };
   if (RX.refund.test(t)) return { kind: 'txn', header, type: 'income', sub: 'refund' };
   if (RX.income.test(t) && !purchase) {
-    return { kind: 'txn', header, type: 'income', sub: /(راتب|salary|payroll)/i.test(t) ? 'salary' : RX.transfer.test(t) ? 'transfer_in' : 'income_other' };
+    const fromPerson = RX.transfer.test(t) || /\breceived\b|وصلتك|(?:إلى|الى) حسابك من/i.test(t);
+    return { kind: 'txn', header, type: 'income', sub: /(راتب|salary|payroll)/i.test(t) ? 'salary' : fromPerson ? 'transfer_in' : 'income_other' };
   }
   if (RX.withdraw.test(t) && !purchase) return { kind: 'txn', header, type: 'expense', sub: 'cash' };
   if (RX.bill.test(t)) return { kind: 'txn', header, type: 'expense', sub: 'bill' };
@@ -223,8 +234,11 @@ const LINE_LABEL = new RegExp('^\\s*(?:(?<at>لدى|لدي|عند|المتجر|�
 // Inside a sentence: the shop («لدى/عند») is tried before «من», which often introduces the card or account.
 const inlineAr = (words) => new RegExp('(?:^|[\\s:،,])(?:' + words + ')\\s*[:：]?\\s*([^\\n,،;]{2,40}?)(?=\\s+(?:في|على|بتاريخ|بمبلغ|بقيمة|مبلغ|عبر|بواسطة)(?:\\s|$)|\\s*[,،;\\n]|$)', 'g');
 const INLINE = [
-  /\b(?:at|from|to)\s+([a-z؀-ۿ0-9&'. \-]{2,40}?)(?=\s+(?:on|with|using|card|via|was|for)\b|\s*[,.;\n]|\s+\d|$)/gi,
+  // «Merchant: AMAZON.SA» in the middle of a line («Purchase: SAR 99, Card: *4521, Merchant: …»).
+  /(?:^|[\s,;،])(?:merchant|biller|payee|beneficiary|المتجر|التاجر|الجهة|المستفيد)\s*[:：]\s*([^,;،\n]{2,40}?)\s*(?=[,;،\n]|$)/gi,
+  /\b(?:at|from|to)\s+([a-z؀-ۿ0-9&'. \-/]{2,40}?)(?=\s+(?:on|with|using|card|via|was|for|to|from|at|in|has|have|credited|debited|account|a\/c|sar|sr|usd)\b|\s*[,;\n]|\.(?=\s|$)|\s+\d|$)/gi,
   inlineAr('لدى|لدي|عند|المتجر'),
+  inlineAr('إلى|الى'),
   inlineAr('من'),
 ];
 
@@ -233,6 +247,7 @@ function badMerchant(v) {
   if (!s || s.length < 2) return true;
   if (/^[\d\s*xX#:/.\-]+$/.test(s)) return true; // only digits / masks
   if (/^(حساب|حسابك|بطاقة|بطاقتك|البطاقة|الحساب|المنتهية|account|card|acc|a\/c|iban|رقم)/i.test(s)) return true;
+  if (/^(your|you|my|our|the)(\s|$)/i.test(s)) return true; // «to your account»
   if (/^\d{1,4}[-/]\d{1,2}[-/]\d{1,4}/.test(s)) return true; // a date
   if (/^(SAR|SR|ر\.?س|ريال)\s*\d/i.test(s)) return true;
   return false;
@@ -241,6 +256,7 @@ function badMerchant(v) {
 function cleanMerchant(v) {
   return normalizeDigits(v)
     .replace(/^\*?\d{2,}\s*[;؛]\s*/, '') // «8998;NAME»: account number, then the name
+    .replace(/\s+(?:SAR|SR|USD|ر\.?س|ريال)\.?$/i, '') // a currency that follows the name
     .replace(/\s+(?:في|on|بتاريخ|date|at\s+\d).*$/i, '')
     .replace(/\s+\d{1,2}:\d{2}.*$/, '')
     .replace(/[;,|]+$/, '')
@@ -280,7 +296,7 @@ function extractMethod(text) {
   if (/apple\s*pay|أبل باي|ابل باي|آبل باي/.test(t)) brands.push('Apple Pay');
   if (/stc\s*pay|اس تي سي باي/.test(t)) brands.push('STC Pay');
   const brand = brands.join(' · ');
-  const m = normalizeDigits(text).match(/(?:\*+|x{2,}|بطاقة\s*[:：]?\s*\**|البطاقة\s*[:：]?\s*\**|card\s*(?:no\.?|number)?\s*[:：]?\s*\**|ending\s*(?:with|in)?\s*|تنتهي\s*(?:بـ|ب)?\s*)(\d{4})\b/i);
+  const m = normalizeDigits(text).match(/(?:\*+|x{2,}|بطاقة\s*[:：]?\s*\**|البطاقة\s*[:：]?\s*\**|card\s*(?:no\.?|number)?\s*[:：]?\s*\**|ending\s*(?:with|in)?\s*|تنتهي\s*(?:بـ|ب)?\s*|المنتهي[ةه]?\s*(?:بـ|ب)?\s*)(\d{4})\b/i);
   const last4 = m ? m[1] : '';
   return [brand, last4 ? '•' + last4 : ''].filter(Boolean).join(' ');
 }
@@ -443,26 +459,39 @@ function parseSms(raw, opts) {
   return out;
 }
 
+// Whether a message that arrived with nobody looking (the iPhone link, the Android reader) becomes a transaction:
+// 'add' — a bank transaction read with confidence; 'review' — money seems to have moved but something is unsure
+// (unknown sender, no bank wording, a foreign currency), so it waits in «للمراجعة»; 'ignore' — not a transaction
+// (OTP, promo, reminder, declined, a person's message, no amount). A missing date is fine: it arrived just now.
+function acceptSms(text, opts) {
+  const r = parseSms(text, opts);
+  if (!r.ok) return { decision: 'ignore', reason: r.kind || 'unknown', r };
+  return { decision: r.confidence === 'high' && r.currency === 'SAR' ? 'add' : 'review', r };
+}
+
 // Several messages pasted together: split on blank lines, or before a new "header" line.
 function splitMessages(raw) {
   const t = String(raw || '').replace(/\r\n?/g, '\n').trim();
   if (!t) return [];
   let parts = t.split(/\n\s*\n+/);
   if (parts.length === 1) {
-    // No blank lines. If several amount lines exist, split before recognised header words.
-    const amountLines = (t.match(/(مبلغ|Amount|SAR|SR|ر\.س)/gi) || []).length;
-    if (amountLines > 2) {
-      const header = /^(شراء|سحب|حوالة|حواله|تحويل|إيداع|ايداع|استرداد|سداد|راتب|إضافة أموال|عملية|تم |عزيزي|POS|Purchase|Online Purchase|ATM|Refund|Deposit|Salary|Dear)/i;
-      const lines = t.split('\n');
-      parts = []; let cur = [];
-      for (const l of lines) {
-        if (header.test(l.trim()) && cur.length) { parts.push(cur.join('\n')); cur = []; }
-        cur.push(l);
-      }
-      if (cur.length) parts.push(cur.join('\n'));
+    // No blank lines: a new message starts at a header word («شراء», «Purchase»…) once the lines before it already
+    // hold an amount. A piece left without any amount belongs to the message before it.
+    const header = /^(شراء|سحب|حوالة|حواله|تحويل|إيداع|ايداع|استرداد|سداد|راتب|إضافة أموال|عملية|تم |عزيزي|POS|Purchase|Online Purchase|ATM|Refund|Deposit|Salary|Dear)/i;
+    const hasAmount = (lines) => moneyIn(normalizeDigits(lines.join('\n'))).length > 0;
+    const chunks = []; let cur = [];
+    for (const l of t.split('\n')) {
+      if (header.test(l.trim()) && cur.length && hasAmount(cur)) { chunks.push(cur); cur = []; }
+      cur.push(l);
+    }
+    if (cur.length) chunks.push(cur);
+    parts = [];
+    for (const c of chunks) {
+      if (parts.length && !hasAmount(c)) parts[parts.length - 1] += '\n' + c.join('\n');
+      else parts.push(c.join('\n'));
     }
   }
   return parts.map((p) => p.trim()).filter(Boolean);
 }
 
-export { CATEGORIES, CATEGORY_KEYWORDS, parseSms, splitMessages, categorize, normalizeDigits, normalizeMerchant, hashText, extractDate, isoLocal, bankFromSender, isPersonSender };
+export { CATEGORIES, CATEGORY_KEYWORDS, parseSms, acceptSms, splitMessages, categorize, normalizeDigits, normalizeMerchant, hashText, extractDate, isoLocal, bankFromSender, isPersonSender };

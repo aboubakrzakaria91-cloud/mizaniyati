@@ -566,6 +566,13 @@ details.dist summary::-webkit-details-marker { display: none; }
     if (x === "TL" || x === "ليرة") return "TRY";
     return x;
   }
+  var NOT_CUR = /^(POS|ATM|VAT|SMS|OTP|CVV|PIN|KSA|IBAN|REF|NO|CARD|ACC|BAL|AMT|THE|AND|FOR|VIA|ON|AT)$/;
+  function codeNear(text, m) {
+    const after = text.slice(m.index + m[0].length).match(/^[ \t]*([A-Z]{3})(?![A-Za-z])/);
+    if (after && !NOT_CUR.test(after[1])) return after[1];
+    const before = text.slice(Math.max(0, m.index - 5), m.index).match(/(?:^|[^A-Za-z])([A-Z]{3})[ \t]*$/);
+    return before && !NOT_CUR.test(before[1]) ? before[1] : null;
+  }
   function moneyIn(text) {
     const out = [];
     MONEY.lastIndex = 0;
@@ -575,7 +582,7 @@ details.dist summary::-webkit-details-marker { display: none; }
         MONEY.lastIndex++;
         continue;
       }
-      const cur2 = curCode(m[1] || m[3]);
+      const cur2 = curCode(m[1] || m[3]) || codeNear(text, m);
       const labelled = AMOUNT_LABEL.test(text.slice(Math.max(0, m.index - 14), m.index));
       if (!cur2 && !labelled) continue;
       out.push({ amount: parseFloat(m[2]), cur: cur2, labelled, idx: m.index });
@@ -609,20 +616,20 @@ details.dist summary::-webkit-details-marker { display: none; }
   }
   var RX = {
     otp: /(رمز\s*(?:التحقق|التفعيل|الدخول|الأمان|الامان|سري|السري|المرور)|رمز\s*[:：]\s*\d|كود\s*(?:التحقق|التفعيل|الدخول)?\s*[:：]?\s*\d|كلمة\s*(?:المرور|السر)\s*(?:صالحة|لمرة|المؤقتة)|لمرة واحدة|\bOTP\b|one[- ]?time\s*(?:password|code|pin)|verification code|authentication code|security code|activation code|passcode)/i,
-    declined: /(مرفوض|تم رفض|رفض العملية|declined|rejected|غير ناجح|لم تتم العملية بنجاح|تعذر إتمام|تعذر تنفيذ|transaction failed|failed transaction|رصيد غير كاف|insufficient)/i,
+    declined: /(مرفوض|تم رفض|رفض العملية|declined|rejected|غير ناجح|لم تتم العملية|تعذر إتمام|تعذر تنفيذ|transaction failed|failed transaction|رصيد غير كاف|عدم كفاية|insufficient)/i,
     // Strong notices are never transactions, even when they mention one (fraud checks, reminders, logins).
-    noticeStrong: /(هل قمت|did you (?:make|authori[sz]e)|قسطك القادم|القسط القادم|سيتم خصم|سيتم سداد|will be debited|is due|المبلغ المستحق|الحد الأدنى للسداد|minimum payment|كشف حساب|صدرت فاتورتك|فاتورتك بمبلغ|تسجيل الدخول|تم الدخول|جهاز جديد|logged in|new device|تحديث الأنظمة|خارج الخدمة|scheduled updates|will not be available|maintenance)/i,
+    noticeStrong: /(هل قمت|did you (?:make|authori[sz]e)|قسطك القادم|القسط القادم|سيتم خصم|سيتم سداد|will be debited|is due|\bdue on\b|\bpayment due\b|المبلغ المستحق|مستحق[ةه]?\s+(?:ال)?(?:سداد|دفع)|^\s*تذكير|الحد الأدنى للسداد|minimum payment|كشف حساب|صدرت فاتورتك|فاتورتك بمبلغ|تسجيل الدخول|تم الدخول|جهاز جديد|logged in|new device|تحديث الأنظمة|خارج الخدمة|scheduled updates|will not be available|maintenance)/i,
     notice: /(موعد استحقاق|تاريخ الاستحقاق|due date|upcoming|statement|reminder|تذكير)/i,
     promo: /(خصم\s*\d+\s*[%٪]|\d+\s*[%٪]\s*(?:خصم|off)|عرض|عروض|اربح|احصل على|سارع|تمويل حتى|\boffer|promo|cashback|كاش ?باك|\bwin\b)/i,
     internal: /(إضافة أموال لحساب|اضافة اموال لحساب|إضافة أموال إلى حساب|شحن (?:المحفظة|محفظة|الحساب)|تحويل بين حسابات|بين حساباتك|between your (?:own )?accounts|own account transfer|سداد (?:البطاقة|بطاقة) الائتمان|سداد بطاقتك|لبطاقتك الائتمانية|credit card payment|payment received for your credit card)/i,
     refund: /(استرداد|مسترد|مسترجع|استرجاع|\brefund|\breversal|\breversed|عكس عملية|عملية عكسية|إلغاء عملية|الغاء عملية)/i,
-    income: /(راتب|\bsalary|\bpayroll|إيداع|ايداع|\bdeposit(?:ed)?\b|وارد[ةه]?(?![ء-ي])|\bincoming\b|credited to your|has been credited|received from|وصلتك|إلى حسابك من|الى حسابك من)/i,
+    income: /(راتب|\bsalary|\bpayroll|إيداع|ايداع|\bdeposit(?:ed)?\b|وارد[ةه]?(?![ء-ي])|\bincoming\b|credited to your|has been credited|\breceived\b|posted to your|has been posted|وصلتك|إلى حسابك من|الى حسابك من)/i,
     withdraw: /(سحب|\bATM\b|\bwithdraw(?:al)?\b)/i,
-    transfer: /(حوالة|حواله|تحويل|\btransfer\b|صادر[ةه]?|\boutgoing\b|sent to)/i,
+    transfer: /(حوالة|حواله|تحويل|\btransfer(?:red)?\b|صادر[ةه]?|\boutgoing\b|\bsent\b)/i,
     bill: /(سداد|فاتورة|\bsadad\b|bill payment)/i,
     purchase: /(شراء|\bpurchase\b|\bPOS\b|\bspent\b|payment at)/i
   };
-  var HEADER = /(شراء|سحب|حوالة|حواله|تحويل|إيداع|ايداع|استرداد|مسترد|استرجاع|سداد|إضافة أموال|اضافة اموال|خصم من|راتب|\bpurchase\b|\bPOS\b|\bwithdraw|\btransfer\b|\bdeposit|\brefund|\breversal|\bpayment\b|\bsalary|\bdebited|\bcredited|\bspent\b)/i;
+  var HEADER = /(شراء|سحب|حوالة|حواله|تحويل|إيداع|ايداع|استرداد|مسترد|استرجاع|سداد|إضافة أموال|اضافة اموال|خصم من|تم خصم|راتب|\bpurchase\b|\bPOS\b|\bwithdraw|\btransfer(?:red)?\b|\bdeposit|\brefund|\breversal|\bpayment\b|\bsalary|\bdebited|\bcredited|\bspent\b|\bsent\b|\breceived\b|\bposted\b)/i;
   function classify(t) {
     if (RX.otp.test(t)) return { kind: "otp" };
     if (RX.declined.test(t)) return { kind: "declined" };
@@ -633,7 +640,8 @@ details.dist summary::-webkit-details-marker { display: none; }
     if (RX.internal.test(t)) return { kind: "txn", header, type: "internal", sub: "internal" };
     if (RX.refund.test(t)) return { kind: "txn", header, type: "income", sub: "refund" };
     if (RX.income.test(t) && !purchase) {
-      return { kind: "txn", header, type: "income", sub: /(راتب|salary|payroll)/i.test(t) ? "salary" : RX.transfer.test(t) ? "transfer_in" : "income_other" };
+      const fromPerson = RX.transfer.test(t) || /\breceived\b|وصلتك|(?:إلى|الى) حسابك من/i.test(t);
+      return { kind: "txn", header, type: "income", sub: /(راتب|salary|payroll)/i.test(t) ? "salary" : fromPerson ? "transfer_in" : "income_other" };
     }
     if (RX.withdraw.test(t) && !purchase) return { kind: "txn", header, type: "expense", sub: "cash" };
     if (RX.bill.test(t)) return { kind: "txn", header, type: "expense", sub: "bill" };
@@ -643,8 +651,11 @@ details.dist summary::-webkit-details-marker { display: none; }
   var LINE_LABEL = new RegExp("^\\s*(?:(?<at>لدى|لدي|عند|المتجر|التاجر|اسم التاجر|الجهة|المفوتر|at|merchant|biller)|(?<to>إلى|الى|المستفيد|to|beneficiary|payee)|(?<toacc>ل)(?=\\s*\\*?\\d)|(?<from>من|from))(?![a-z" + AR + "])\\s*[:：]?\\s*(?<v>.+?)\\s*$", "i");
   var inlineAr = (words) => new RegExp("(?:^|[\\s:،,])(?:" + words + ")\\s*[:：]?\\s*([^\\n,،;]{2,40}?)(?=\\s+(?:في|على|بتاريخ|بمبلغ|بقيمة|مبلغ|عبر|بواسطة)(?:\\s|$)|\\s*[,،;\\n]|$)", "g");
   var INLINE = [
-    /\b(?:at|from|to)\s+([a-z؀-ۿ0-9&'. \-]{2,40}?)(?=\s+(?:on|with|using|card|via|was|for)\b|\s*[,.;\n]|\s+\d|$)/gi,
+    // «Merchant: AMAZON.SA» in the middle of a line («Purchase: SAR 99, Card: *4521, Merchant: …»).
+    /(?:^|[\s,;،])(?:merchant|biller|payee|beneficiary|المتجر|التاجر|الجهة|المستفيد)\s*[:：]\s*([^,;،\n]{2,40}?)\s*(?=[,;،\n]|$)/gi,
+    /\b(?:at|from|to)\s+([a-z؀-ۿ0-9&'. \-/]{2,40}?)(?=\s+(?:on|with|using|card|via|was|for|to|from|at|in|has|have|credited|debited|account|a\/c|sar|sr|usd)\b|\s*[,;\n]|\.(?=\s|$)|\s+\d|$)/gi,
     inlineAr("لدى|لدي|عند|المتجر"),
+    inlineAr("إلى|الى"),
     inlineAr("من")
   ];
   function badMerchant(v) {
@@ -652,12 +663,13 @@ details.dist summary::-webkit-details-marker { display: none; }
     if (!s || s.length < 2) return true;
     if (/^[\d\s*xX#:/.\-]+$/.test(s)) return true;
     if (/^(حساب|حسابك|بطاقة|بطاقتك|البطاقة|الحساب|المنتهية|account|card|acc|a\/c|iban|رقم)/i.test(s)) return true;
+    if (/^(your|you|my|our|the)(\s|$)/i.test(s)) return true;
     if (/^\d{1,4}[-/]\d{1,2}[-/]\d{1,4}/.test(s)) return true;
     if (/^(SAR|SR|ر\.?س|ريال)\s*\d/i.test(s)) return true;
     return false;
   }
   function cleanMerchant(v) {
-    return normalizeDigits(v).replace(/^\*?\d{2,}\s*[;؛]\s*/, "").replace(/\s+(?:في|on|بتاريخ|date|at\s+\d).*$/i, "").replace(/\s+\d{1,2}:\d{2}.*$/, "").replace(/[;,|]+$/, "").replace(/\s{2,}/g, " ").trim().slice(0, 60);
+    return normalizeDigits(v).replace(/^\*?\d{2,}\s*[;؛]\s*/, "").replace(/\s+(?:SAR|SR|USD|ر\.?س|ريال)\.?$/i, "").replace(/\s+(?:في|on|بتاريخ|date|at\s+\d).*$/i, "").replace(/\s+\d{1,2}:\d{2}.*$/, "").replace(/[;,|]+$/, "").replace(/\s{2,}/g, " ").trim().slice(0, 60);
   }
   function extractMerchant(text, type) {
     const found = [];
@@ -693,7 +705,7 @@ details.dist summary::-webkit-details-marker { display: none; }
     if (/apple\s*pay|أبل باي|ابل باي|آبل باي/.test(t)) brands.push("Apple Pay");
     if (/stc\s*pay|اس تي سي باي/.test(t)) brands.push("STC Pay");
     const brand = brands.join(" · ");
-    const m = normalizeDigits(text).match(/(?:\*+|x{2,}|بطاقة\s*[:：]?\s*\**|البطاقة\s*[:：]?\s*\**|card\s*(?:no\.?|number)?\s*[:：]?\s*\**|ending\s*(?:with|in)?\s*|تنتهي\s*(?:بـ|ب)?\s*)(\d{4})\b/i);
+    const m = normalizeDigits(text).match(/(?:\*+|x{2,}|بطاقة\s*[:：]?\s*\**|البطاقة\s*[:：]?\s*\**|card\s*(?:no\.?|number)?\s*[:：]?\s*\**|ending\s*(?:with|in)?\s*|تنتهي\s*(?:بـ|ب)?\s*|المنتهي[ةه]?\s*(?:بـ|ب)?\s*)(\d{4})\b/i);
     const last4 = m ? m[1] : "";
     return [brand, last4 ? "•" + last4 : ""].filter(Boolean).join(" ");
   }
@@ -855,25 +867,32 @@ details.dist summary::-webkit-details-marker { display: none; }
     });
     return out;
   }
+  function acceptSms(text, opts) {
+    const r = parseSms(text, opts);
+    if (!r.ok) return { decision: "ignore", reason: r.kind || "unknown", r };
+    return { decision: r.confidence === "high" && r.currency === "SAR" ? "add" : "review", r };
+  }
   function splitMessages(raw) {
     const t = String(raw || "").replace(/\r\n?/g, "\n").trim();
     if (!t) return [];
     let parts = t.split(/\n\s*\n+/);
     if (parts.length === 1) {
-      const amountLines = (t.match(/(مبلغ|Amount|SAR|SR|ر\.س)/gi) || []).length;
-      if (amountLines > 2) {
-        const header = /^(شراء|سحب|حوالة|حواله|تحويل|إيداع|ايداع|استرداد|سداد|راتب|إضافة أموال|عملية|تم |عزيزي|POS|Purchase|Online Purchase|ATM|Refund|Deposit|Salary|Dear)/i;
-        const lines = t.split("\n");
-        parts = [];
-        let cur2 = [];
-        for (const l of lines) {
-          if (header.test(l.trim()) && cur2.length) {
-            parts.push(cur2.join("\n"));
-            cur2 = [];
-          }
-          cur2.push(l);
+      const header = /^(شراء|سحب|حوالة|حواله|تحويل|إيداع|ايداع|استرداد|سداد|راتب|إضافة أموال|عملية|تم |عزيزي|POS|Purchase|Online Purchase|ATM|Refund|Deposit|Salary|Dear)/i;
+      const hasAmount = (lines) => moneyIn(normalizeDigits(lines.join("\n"))).length > 0;
+      const chunks = [];
+      let cur2 = [];
+      for (const l of t.split("\n")) {
+        if (header.test(l.trim()) && cur2.length && hasAmount(cur2)) {
+          chunks.push(cur2);
+          cur2 = [];
         }
-        if (cur2.length) parts.push(cur2.join("\n"));
+        cur2.push(l);
+      }
+      if (cur2.length) chunks.push(cur2);
+      parts = [];
+      for (const c of chunks) {
+        if (parts.length && !hasAmount(c)) parts[parts.length - 1] += "\n" + c.join("\n");
+        else parts.push(c.join("\n"));
       }
     }
     return parts.map((p) => p.trim()).filter(Boolean);
@@ -2686,8 +2705,6 @@ details.dist summary::-webkit-details-marker { display: none; }
       return false;
     }
   };
-  var TXN_WORDS = /(شراء|سحب|حوالة|حواله|تحويل|إيداع|ايداع|راتب|استرداد|مسترد|سداد|خصم من|مدين|دائن|Purchase|POS|Withdraw|Transfer|Deposit|Salary|Refund|Payment|debited|credited)/i;
-  var PROMO_WORDS = /(عرض|عروض|اربح|فرصة|احصل على|سارع|offer|promo|\bwin\b|cashback|كاش باك|\d\s?%|٪)/i;
   function smsSyncFrom() {
     return Device.get("smsSince") || periodAt2(-2).start.getTime();
   }
@@ -2703,10 +2720,8 @@ details.dist summary::-webkit-details-marker { display: none; }
     let last = Device.get("smsSince") || 0;
     for (const m of msgs) {
       last = Math.max(last, m.date + 1);
-      if (/^\+?\d{8,}$/.test(String(m.address || "").replace(/[\s-]/g, ""))) continue;
-      if (!TXN_WORDS.test(m.body) || PROMO_WORDS.test(m.body)) continue;
-      const r = parseSms(m.body, { rules: state.profile.rules, now: new Date(m.date), sender: m.address });
-      if (!r.ok || hashes.has(r.hash)) continue;
+      const { decision, r } = acceptSms(m.body, { rules: state.profile.rules, now: new Date(m.date), sender: m.address });
+      if (decision === "ignore" || hashes.has(r.hash)) continue;
       hashes.add(r.hash);
       add.push(smsToTxn(r, { bank: r.bank || m.address || "" }));
     }

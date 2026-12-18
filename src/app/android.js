@@ -5,13 +5,11 @@ import { render } from './render.js';
 import { state } from './state.js';
 import { Device } from './store.js';
 import { $, fmt, toast } from './util.js';
-import { parseSms } from '../core/parser.js';
+import { acceptSms } from '../core/parser.js';
 import { smsToTxn } from '../core/txn.js';
 
 export const Native = window.MizaniyatiAndroid || null;
 export const nativeSmsOn = () => { try { return !!(Native && Native.hasSmsPermission()); } catch (e) { return false; } };
-export const TXN_WORDS = /(شراء|سحب|حوالة|حواله|تحويل|إيداع|ايداع|راتب|استرداد|مسترد|سداد|خصم من|مدين|دائن|Purchase|POS|Withdraw|Transfer|Deposit|Salary|Refund|Payment|debited|credited)/i;
-export const PROMO_WORDS = /(عرض|عروض|اربح|فرصة|احصل على|سارع|offer|promo|\bwin\b|cashback|كاش باك|\d\s?%|٪)/i;
 // How far back the reader has looked is kept per phone (each phone has its own inbox).
 export function smsSyncFrom() { return Device.get('smsSince') || periodAt(-2).start.getTime(); }
 export function syncSms(since) {
@@ -22,11 +20,9 @@ export function syncSms(since) {
   let last = Device.get('smsSince') || 0;
   for (const m of msgs) {
     last = Math.max(last, m.date + 1);
-    // Bank senders are names (AlRajhiBank, SNB-AlAhli…) or short codes; full phone numbers are personal chats.
-    if (/^\+?\d{8,}$/.test(String(m.address || '').replace(/[\s-]/g, ''))) continue;
-    if (!TXN_WORDS.test(m.body) || PROMO_WORDS.test(m.body)) continue;
-    const r = parseSms(m.body, { rules: state.profile.rules, now: new Date(m.date), sender: m.address });
-    if (!r.ok || hashes.has(r.hash)) continue;
+    // The same check as the iPhone link: people's messages, OTPs, promos, reminders and declined payments are skipped.
+    const { decision, r } = acceptSms(m.body, { rules: state.profile.rules, now: new Date(m.date), sender: m.address });
+    if (decision === 'ignore' || hashes.has(r.hash)) continue;
     hashes.add(r.hash);
     add.push(smsToTxn(r, { bank: r.bank || m.address || '' }));
   }

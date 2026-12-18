@@ -2,6 +2,7 @@
 // so moving code around (Phase 1) can't change results by accident. Phase 2 replaces this with
 // fixtures that state the *correct* result for each message, including real ones from the user's banks.
 import { test } from 'node:test';
+import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as P from '../../src/core/parser.js';
@@ -53,4 +54,12 @@ test('parser: splitting pasted batches', () => {
   ];
   const counts = batches.map((b) => P.splitMessages(b).length);
   matchSnapshot(here, 'split-current.json', JSON.stringify(counts) + '\n');
+});
+
+test('parser: two messages pasted without a blank line stay two', () => {
+  const two = 'شراء بمبلغ 50 ريال لدى بنده\nشراء بمبلغ 30 ريال لدى كيف';
+  assert.deepEqual(P.splitMessages(two), ['شراء بمبلغ 50 ريال لدى بنده', 'شراء بمبلغ 30 ريال لدى كيف']);
+  // A line starting with a header word inside one message does not cut it in two.
+  const one = 'عملية شراء\nمبلغ: 50 ريال\nتم الخصم من حسابك ***9012';
+  assert.equal(P.splitMessages(one).length, 1);
 });
