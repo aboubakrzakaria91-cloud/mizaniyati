@@ -11,10 +11,13 @@
     "build": "node scripts/build.mjs",
     "dev": "node scripts/dev.mjs",
     "test": "node --import ./test/setup.mjs --test \"test/**/*.test.mjs\"",
-    "test:update": "node --import ./test/update-snapshots.mjs --import ./test/setup.mjs --test \"test/**/*.test.mjs\""
+    "test:update": "node --import ./test/update-snapshots.mjs --import ./test/setup.mjs --test \"test/**/*.test.mjs\"",
+    "lint": "eslint ."
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.0",
     "jsdom": "^31.0.1"
   }
 }
