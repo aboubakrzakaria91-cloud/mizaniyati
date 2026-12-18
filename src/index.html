@@ -3,22 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0f6b5c">
+<meta name="theme-color" content="#eef2ef" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c1311" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="ميزانيتي">
+<title>ميزانيتي</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
-<style>html,body{margin:0}body{padding-top:env(safe-area-inset-top,0px)}[hidden]{display:none!important}</style>
-<script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js')})}</script>
-<title>ميزانيتي</title>
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="ميزانيتي">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Readex+Pro:wght@400;500;600;700&display=swap">
-<style>
-<!-- inline: src/style.css -->
-</style>
+<!-- build: styles -->
 </head>
 <body>
 <div dir="rtl" lang="ar">
@@ -27,6 +24,7 @@
     <div class="brand"><div class="brand-mark" aria-hidden="true">م</div><div><h1>ميزانيتي</h1><div class="sub" id="hijri"></div></div></div>
     <div class="actions"><span class="chip-store" id="storechip">جارِ التحميل…</span><button class="iconbtn" data-go="settings" aria-label="الإعدادات">⚙</button></div>
   </header>
+  <div id="update" hidden></div>
   <main>
     <section data-tab="home"></section>
     <section data-tab="txns" hidden></section>
@@ -46,11 +44,9 @@
   </div>
 </nav>
 <div id="sheet" hidden></div>
+<div id="lock" hidden></div>
 <div class="toast" id="toast" hidden role="status"></div>
 </div>
-<script>
-<!-- inline: app bundle -->
-</script>
-
+<!-- build: script -->
 </body>
 </html>

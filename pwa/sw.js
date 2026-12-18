@@ -1,20 +1,46 @@
-// Offline support: the app shell is cached; fonts are cached on first use.
-const CACHE = 'mizaniyati-v11';
-const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
-self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL))); self.skipWaiting(); });
-self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+// Offline support. The build fills in this version's exact files, so the app opens without internet, and a new
+// version installs in the background and takes over only when the page asks (the «تحديث جديد متاح» banner).
+// The server (/api/…) is never cached: budget data travels only through sync.
+const VERSION = '__VERSION__';
+const PRECACHE = [/* __PRECACHE__ */];
+const CACHE = 'mizaniyati-' + VERSION;
+const PAGE = './';
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE.map((u) => new Request(u, { cache: 'reload' })))));
 });
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('mizaniyati') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+});
+
+self.addEventListener('message', (e) => {
+  if (e.data && e.data.type === 'skip-waiting') self.skipWaiting();
+});
+
+// The page itself: from the network when it answers within 3 seconds (so updates arrive), else the saved copy.
+function page(req) {
+  return new Promise((resolve) => {
+    let done = false;
+    const fallback = () => caches.open(CACHE).then((c) => c.match(PAGE)).then((hit) => { if (!done && hit) { done = true; resolve(hit); } });
+    const timer = setTimeout(fallback, 3000);
+    fetch(req).then((res) => {
+      clearTimeout(timer);
+      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(PAGE, copy)); }
+      if (!done) { done = true; resolve(res); }
+    }).catch(() => {
+      clearTimeout(timer);
+      caches.open(CACHE).then((c) => c.match(PAGE)).then((hit) => { if (!done) { done = true; resolve(hit || Response.error()); } });
+    });
+  });
+}
+
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (req.mode === 'navigate') {
-    // Network first so updates arrive; fall back to the cached app when offline.
-    e.respondWith(fetch(req).then((r) => { const c = r.clone(); caches.open(CACHE).then((x) => x.put('index.html', c)); return r; }).catch(() => caches.match('index.html')));
-    return;
-  }
-  if (url.origin === location.origin || url.host.endsWith('fonts.googleapis.com') || url.host.endsWith('fonts.gstatic.com')) {
-    e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((r) => { if (r.ok || r.type === 'opaque') { const c = r.clone(); caches.open(CACHE).then((x) => x.put(req, c)); } return r; })));
-  }
+  if (url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
+  if (req.mode === 'navigate') { e.respondWith(page(req)); return; }
+  // Everything else is a file of this build (hashed names never change content): the saved copy first.
+  e.respondWith(caches.match(req, { ignoreSearch: true }).then((hit) => hit || fetch(req)));
 });

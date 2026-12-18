@@ -8,6 +8,7 @@ import { render } from './render.js';
 import { nativeSmsOn, syncSms } from './android.js';
 import { doParse } from './actions.js';
 import { $ } from './util.js';
+import { initPwa } from './pwa.js';
 
 // Android share sheet: a bank SMS shared to the installed web app arrives as ?text=…
 let sharedText = '';
@@ -20,6 +21,7 @@ try {
 Store.load();
 state.mode = 'local';
 render();
+initPwa();
 if (nativeSmsOn()) syncSms();
 if (sharedText) {
   state.tab = 'add'; state.addMode = 'sms'; render();

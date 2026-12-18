@@ -15,6 +15,8 @@
     "lint": "eslint ."
   },
   "devDependencies": {
+    "@fontsource/ibm-plex-sans-arabic": "^5.3.1",
+    "@fontsource/readex-pro": "^5.3.1",
     "esbuild": "^0.28.2",
     "eslint": "^9.39.5",
     "globals": "^17.15.0",

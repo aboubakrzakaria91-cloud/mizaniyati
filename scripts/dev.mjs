@@ -1,5 +1,5 @@
-// Local development server: builds the app, serves dist/ on http://localhost:8765 and rebuilds when
-// anything in src/ or pwa/ changes. The API (/api/*) is added here once the server exists (Phase 4).
+// Local development server: builds the app, serves dist/ on http://localhost:8765 with the same headers as Vercel
+// (vercel.json, so a Content-Security-Policy problem shows up here first) and rebuilds when src/ or pwa/ changes.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -9,6 +9,15 @@ import { build } from './build.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
 const port = Number(process.env.PORT) || 8765;
+
+// vercel.json header rules: «/(.*)»-style sources become regular expressions.
+const toRegExp = (source) => new RegExp('^' + source.split('(.*)').map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.*)') + '$');
+const headerRules = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8')).headers.map((r) => ({ re: toRegExp(r.source), headers: r.headers }));
+function vercelHeaders(urlPath) {
+  const out = {};
+  for (const r of headerRules) if (r.re.test(urlPath)) for (const h of r.headers) out[h.key] = h.value;
+  return out;
+}
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -61,6 +70,7 @@ http.createServer((req, res) => {
     return;
   }
   res.writeHead(200, {
+    ...vercelHeaders(req.url.split('?')[0]),
     'Content-Type': TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream',
     'Cache-Control': 'no-store',
   });

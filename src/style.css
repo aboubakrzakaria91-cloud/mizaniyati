@@ -1,4 +1,7 @@
 /* Layout: one phone-width column (max 34rem) with a fixed bottom tab bar; ledger-like rows, one hero budget gauge. */
+html, body { margin: 0; }
+body { padding-top: env(safe-area-inset-top, 0px); }
+[hidden] { display: none !important; }
 :root {
   --bg: #eef2ef;
   --surface: #fbfcfa;
@@ -326,3 +329,6 @@ details.dist summary::-webkit-details-marker { display: none; }
 
 /* restore preview */
 .restore { margin: 0; padding-inline-start: 20px; display: grid; gap: 6px; font-size: 14px; }
+
+/* «تحديث جديد متاح» */
+#update { margin-bottom: 12px; }

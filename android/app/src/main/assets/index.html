@@ -3,20 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0f6b5c">
+<meta name="theme-color" content="#eef2ef" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c1311" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="ميزانيتي">
+<title>ميزانيتي</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
-<style>html,body{margin:0}body{padding-top:env(safe-area-inset-top,0px)}[hidden]{display:none!important}</style>
-<title>ميزانيتي</title>
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="ميزانيتي">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Readex+Pro:wght@400;500;600;700&display=swap">
 <style>
 /* Layout: one phone-width column (max 34rem) with a fixed bottom tab bar; ledger-like rows, one hero budget gauge. */
+html, body { margin: 0; }
+body { padding-top: env(safe-area-inset-top, 0px); }
+[hidden] { display: none !important; }
 :root {
   --bg: #eef2ef;
   --surface: #fbfcfa;
@@ -344,6 +347,9 @@ details.dist summary::-webkit-details-marker { display: none; }
 
 /* restore preview */
 .restore { margin: 0; padding-inline-start: 20px; display: grid; gap: 6px; font-size: 14px; }
+
+/* «تحديث جديد متاح» */
+#update { margin-bottom: 12px; }
 </style>
 </head>
 <body>
@@ -353,6 +359,7 @@ details.dist summary::-webkit-details-marker { display: none; }
     <div class="brand"><div class="brand-mark" aria-hidden="true">م</div><div><h1>ميزانيتي</h1><div class="sub" id="hijri"></div></div></div>
     <div class="actions"><span class="chip-store" id="storechip">جارِ التحميل…</span><button class="iconbtn" data-go="settings" aria-label="الإعدادات">⚙</button></div>
   </header>
+  <div id="update" hidden></div>
   <main>
     <section data-tab="home"></section>
     <section data-tab="txns" hidden></section>
@@ -372,6 +379,7 @@ details.dist summary::-webkit-details-marker { display: none; }
   </div>
 </nav>
 <div id="sheet" hidden></div>
+<div id="lock" hidden></div>
 <div class="toast" id="toast" hidden role="status"></div>
 </div>
 <script>
@@ -544,7 +552,7 @@ details.dist summary::-webkit-details-marker { display: none; }
     return DEFAULT_KIND_CAT[kind] || "other";
   }
   function escRe(w) {
-    return w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return w.replace(/[.*+?^${}()|[\]\\]/g, "\\<!-- build: script -->");
   }
   function matchesWord(text, w) {
     const L = /^[a-z0-9&' ]+$/.test(w) ? "a-z0-9" : AR + "a-z0-9";
@@ -3479,6 +3487,44 @@ details.dist summary::-webkit-details-marker { display: none; }
     $("#storechip").textContent = state.mode === "cloud" ? "محفوظ في حسابك" : state.mode === "local" ? "محفوظ على هذا الجهاز" : "جارِ التحميل…";
   }
 
+  // src/app/pwa.js
+  function initPwa() {
+    if (!("serviceWorker" in navigator) || !/^https?:$/.test(location.protocol)) return;
+    const sw = navigator.serviceWorker, hadController = !!sw.controller;
+    let reloading = false;
+    sw.addEventListener("controllerchange", () => {
+      if (!hadController || reloading) return;
+      reloading = true;
+      location.reload();
+    });
+    sw.register("sw.js").then((reg) => {
+      const offer = (w) => {
+        if (w && sw.controller) showUpdate(() => w.postMessage({ type: "skip-waiting" }));
+      };
+      if (reg.waiting) offer(reg.waiting);
+      reg.addEventListener("updatefound", () => {
+        const w = reg.installing;
+        if (w) w.addEventListener("statechange", () => {
+          if (w.state === "installed") offer(w);
+        });
+      });
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") reg.update().catch(() => {
+        });
+      });
+    }).catch(() => {
+    });
+  }
+  function showUpdate(apply) {
+    const el = $("#update");
+    el.hidden = false;
+    el.innerHTML = '<div class="banner sample"><span><b>تحديث جديد متاح.</b> بياناتك تبقى كما هي.</span><button class="btn" id="apply-update" style="padding:8px 14px">تحديث الآن</button></div>';
+    $("#apply-update").addEventListener("click", () => {
+      el.innerHTML = '<div class="banner sample"><span>جارِ التحديث…</span></div>';
+      apply();
+    });
+  }
+
   // src/app/main.js
   var sharedText = "";
   try {
@@ -3491,6 +3537,7 @@ details.dist summary::-webkit-details-marker { display: none; }
   Store.load();
   state.mode = "local";
   render();
+  initPwa();
   if (nativeSmsOn()) syncSms();
   if (sharedText) {
     state.tab = "add";
@@ -3501,6 +3548,5 @@ details.dist summary::-webkit-details-marker { display: none; }
   }
 })();
 </script>
-
 </body>
 </html>
