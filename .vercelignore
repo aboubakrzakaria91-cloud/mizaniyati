@@ -10,3 +10,7 @@ lab
 *.jpg
 *.jpeg
 *.heic
+
+# Never upload the setup code or the local database.
+SETUP-CODE.txt
+.data

@@ -16,3 +16,9 @@ android/local.properties
 *.jpg
 *.jpeg
 *.heic
+
+# The one-time setup code (server/setup-code.js holds only its hash).
+SETUP-CODE.txt
+
+# Local development database (PGlite).
+.data/
