@@ -1,7 +1,7 @@
 // الخطة: plan against actual, salary distribution and the 60/10/5/25 rule.
 import { LINE, baseIncome, expand, fromSar, inBudget, inPeriod, lineName, lineOf, periodAt, periodKey, planOf, planTotal, secIcon, sections, surplusFor, surplusTarget, totals } from '../model.js';
 import { state } from '../state.js';
-import { $, TYPE_AR, curTxt, esc, fmt, moneyTxt } from '../util.js';
+import { $, curTxt, dict, esc, fmt, moneyTxt, own, TYPE_AR } from '../util.js';
 import { drawCumulative, drawMonths } from './charts.js';
 import { periodBar } from './common.js';
 import { PLAN_TARGETS } from '../../core/plan.js';
@@ -13,14 +13,14 @@ export function renderPlan(el) {
   const tt = totals(list);
   const base = baseIncome(tt);
   const pt = planTotal();
-  const merchants = {};
+  const merchants = dict();
   list.filter((t) => t.type === 'expense' && inBudget(t)).forEach((t) => {
     const k = t.merchant || lineName(lineOf(t)) || '—';
     const m = (merchants[k] = merchants[k] || { n: 0, v: 0 }); m.n++; m.v += t.amount;
   });
   const top = Object.entries(merchants).sort((a, b) => b[1].v - a[1].v).slice(0, 8);
   const bar = (a, pl) => { const r = pl ? a / pl : a ? 2 : 0; return `<span class="bar"><i class="${r > 1 ? 'bad' : r >= 0.8 ? 'warn' : ''}" style="width:${Math.min(100, r * 100).toFixed(1)}%"></i></span>`; };
-  const savBySec = {};
+  const savBySec = dict();
   expand(list).filter((t) => t.type === 'expense' && !inBudget(t)).forEach((t) => { const k = lineOf(t); const s = k ? LINE()[k].s : 'بدون بند'; savBySec[s] = (savBySec[s] || 0) + t.amount; });
   const secRows = sections().map((sec) => {
     const ls = state.profile.lines.filter((l) => l.s === sec).map((l) => ({ l, p: planOf(l), a: tt.byLine[l.k] || 0 })).filter((x) => x.p || x.a);
@@ -76,16 +76,16 @@ export function typeCard(tt, base) {
 
 // Salary distribution: where this month's income should go, section by section, ticked off as it's moved.
 export function distCard(p, tt, base) {
-  const pk = periodKey(p), dist = (state.profile.dist || {})[pk] || {};
+  const pk = periodKey(p), marks = own(state.profile.dist, pk), dist = (sec) => !!own(marks, sec);
   const rows = sections().map((sec) => ({ sec, v: state.profile.lines.filter((l) => l.s === sec).reduce((a, l) => a + planOf(l), 0) })).filter((x) => x.v > 0.5);
   const s = surplusFor();
   if (!rows.length && !s) return '';
   const d = surplusTarget();
   if (s) rows.push({ sec: '__surplus', v: s });
-  const total = rows.reduce((a, x) => a + x.v, 0), done = rows.filter((x) => dist[x.sec]).length;
+  const total = rows.reduce((a, x) => a + x.v, 0), done = rows.filter((x) => dist(x.sec)).length;
   return `<details class="card dist" ${tt.income && done < rows.length ? 'open' : ''}><summary><span>💸 توزيع الراتب</span><span class="small muted">${fmt(done, 0)} / ${fmt(rows.length, 0)}</span></summary>
       <p class="small muted" style="margin:6px 0 10px">أول ما ينزل الراتب: جهّز مبلغ كل قسم، وعلّم عليه بعد ما تحوّله أو تخصصه.</p>
-      ${rows.map((x) => `<label class="distrow ${dist[x.sec] ? 'done' : ''}"><input type="checkbox" data-dist="${esc(x.sec)}" ${dist[x.sec] ? 'checked' : ''}>
+      ${rows.map((x) => `<label class="distrow ${dist(x.sec) ? 'done' : ''}"><input type="checkbox" data-dist="${esc(x.sec)}" ${dist(x.sec) ? 'checked' : ''}>
       <span>${x.sec === '__surplus' ? '🎯 ' + (d && d.target ? esc(d.name) : 'سداد ' + esc(d ? d.name : 'الديون')) : secIcon(x.sec) + ' ' + esc(x.sec)}</span><b class="num">${fmt(x.v, 0)}</b></label>`).join('')}
       <div class="distfoot"><span>الإجمالي ${moneyTxt(total, 0)} من ${moneyTxt(base, 0)}</span><span class="${base - total < 0 ? 'delta-up' : 'delta-down'}">${base - total >= 0 ? 'غير موزع ' : 'عجز '}${moneyTxt(Math.abs(base - total), 0)}</span></div>
     </details>`;

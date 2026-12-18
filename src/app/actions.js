@@ -1,14 +1,15 @@
 // What taps, typing and form changes do: one delegated listener per event type.
-import { Native, smsToTxn, syncSms } from './android.js';
+import { Native, syncSms } from './android.js';
 import { LINE, addTxns, allTxns, amtCur, commitments, deleteTxn, expand, fromSar, inPeriod, isSplit, knownHashes, lineName, lineOf, periodAt, periodKey, periodOfDate, planOf, rate, realTxns, reimbOf, resetSamples, setProfile, toSar, totals, updateTxn, walletById, walletOf } from './model.js';
 import { render } from './render.js';
 import { state } from './state.js';
 import { Store } from './store.js';
-import { $, CAT, CUR_AR, fmt, iso, moneyTxt, r2, toNum, toast, uid, ymDiff } from './util.js';
+import { $, CAT, CUR_AR, fmt, iso, moneyTxt, monthKey, r2, toNum, toast, uid, ymDiff } from './util.js';
 import { SMS_EXAMPLE, convLine, lineBox, newDraft, readDraft, suggestLine } from './views/add.js';
 import { readEditForm, readSplits, renderSheet } from './views/sheet.js';
 import { categorize, normalizeMerchant, parseSms, splitMessages } from '../core/parser.js';
-import { ensureProfile } from '../core/profile.js';
+import { readBackup } from '../core/backup.js';
+import { smsToTxn } from '../core/txn.js';
 
 export const val = (id) => ($('#' + id) ? $('#' + id).value.trim() : '');
 export const num = (id) => toNum(val(id));
@@ -71,6 +72,12 @@ export function saveModal() {
   } else if (m.kind === 'goal-add') {
     const a = num('m-amount'), g = pr.goals.find((x) => x.id === m.id); if (!(a > 0)) { toast('اكتب المبلغ'); return; }
     setProfile({ goals: upd('goals', m.id, { saved: r2((g.saved || 0) + a) }) });
+  } else if (m.kind === 'restore') {
+    let n;
+    try { n = applyBackup(m.backup); } catch (e) { toast('تعذّرت الاستعادة — لم يتغير شيء'); return; }
+    state.modal = null;
+    toast((m.backup.profile ? 'تم تحديث الخطة والإعدادات' + (n ? ' و' : '') : '') + (n || !m.backup.profile ? 'تمت استعادة ' + fmt(n, 0) + ' عملية' : ''));
+    render(); return;
   }
   state.modal = null; toast('تم الحفظ'); render();
 }
@@ -175,34 +182,40 @@ export function exportBackup() {
   const data = JSON.stringify({ app: 'mizaniyati', v: 2, at: new Date().toISOString(), profile: state.profile, months: state.months });
   offerFile('mizaniyati-backup-' + iso(new Date()).slice(0, 10) + '.json', data, 'application/json');
 }
+// Restoring a backup: the file is checked and cleaned first, then what it would change is shown, and only on
+// «استعادة» is it applied — all at once, so a failure leaves the data as it was.
 export function importBackup(file) {
   const rd = new FileReader();
   rd.onload = () => {
-    try {
-      const d = JSON.parse(rd.result);
-      if (!d || d.app !== 'mizaniyati' || typeof d.months !== 'object') throw new Error('bad');
-      const have = new Set(realTxns().map((t) => t.id));
-      const list = Object.values(d.months).flat().filter((t) => t && t.id && !have.has(t.id) && t.date && t.amount > 0);
-      // A v2 backup carries the plan and wallets; a v1 backup only adds its transactions.
-      if (d.profile && d.v >= 2) setProfile(ensureProfile(d.profile));
-      if (list.length) addTxns(list);
-      toast((d.profile && d.v >= 2 ? 'تم تحديث الخطة والإعدادات' + (list.length ? ' و' : '') : '') + (list.length || !(d.profile && d.v >= 2) ? 'تمت استعادة ' + fmt(list.length, 0) + ' عملية' : ''));
-      render();
-    } catch (e) { toast('الملف غير صالح — اختر ملف نسخة احتياطية من ميزانيتي'); }
+    try { state.modal = { kind: 'restore', backup: readBackup(String(rd.result)) }; renderSheet(); }
+    catch (e) { toast(e.message || 'الملف غير صالح — اختر ملف نسخة احتياطية من ميزانيتي'); }
   };
   rd.readAsText(file);
 }
+export function applyBackup(b) {
+  const before = { profile: state.profile, months: state.months };
+  try {
+    const have = new Set(realTxns().map((t) => t.id)), add = b.txns.filter((t) => !have.has(t.id));
+    const months = { ...state.months }, touched = new Set();
+    for (const t of add) { const k = monthKey(t.date); if (!touched.has(k)) { months[k] = (months[k] || []).slice(); touched.add(k); } months[k].push(t); }
+    touched.forEach((k) => months[k].sort((a, c) => (a.date < c.date ? -1 : 1)));
+    // A v2 backup carries the plan and wallets; a v1 backup only adds its transactions.
+    if (b.profile) state.profile = b.profile;
+    state.months = months;
+    Store.save();
+    return add.length;
+  } catch (e) {
+    state.profile = before.profile; state.months = before.months;
+    throw e;
+  }
+}
 export function clearAll() {
-  const keys = Object.keys(state.months);
   state.months = {};
-  keys.forEach((k) => Store.saveMonth(k));
-  if (state.mode !== 'cloud') Store.saveLocal();
+  Store.save();
   state.confirmClear = false; toast('تم حذف كل العمليات'); render();
 }
-export function updateLine(i, patch) {
-  const lines = state.profile.lines.slice();
-  lines[i] = { ...lines[i], ...patch };
-  setProfile({ lines });
+export function updateLine(k, patch) {
+  setProfile({ lines: state.profile.lines.map((l) => (l.k === k ? { ...l, ...patch } : l)) });
 }
 export function addLine() {
   const s = $('#nl-s').value.trim(), n = $('#nl-n').value.trim();
@@ -259,14 +272,16 @@ document.addEventListener('click', (ev) => {
   if (d.ddate !== undefined) { readDraft(); const x = new Date(); x.setDate(x.getDate() - +d.ddate); draft.date = iso(x); render(); return; }
   if (d.digits) { setProfile({ digits: d.digits }); render(); return; }
   if (d.delwallet !== undefined) {
-    const w = state.profile.wallets[+d.delwallet];
+    const w = state.profile.wallets.find((x) => x.id === d.delwallet);
+    if (!w) return;
     if (realTxns().some((x) => walletOf(x).id === w.id)) { toast('لا يمكن حذف محفظة عليها عمليات'); return; }
-    setProfile({ wallets: state.profile.wallets.filter((_, i) => i !== +d.delwallet) }); state.openSet = 'wallets'; render(); return;
+    setProfile({ wallets: state.profile.wallets.filter((x) => x.id !== w.id) }); state.openSet = 'wallets'; render(); return;
   }
-  if (d.askdel !== undefined) { state.confirmLine = +d.askdel; state.openSet = 'lines'; render(); return; }
+  if (d.askdel !== undefined) { state.confirmLine = d.askdel; state.openSet = 'lines'; render(); return; }
   if (d.delline !== undefined) {
-    const l = state.profile.lines[+d.delline];
-    setProfile({ lines: state.profile.lines.filter((_, i) => i !== +d.delline) }); state.confirmLine = null; state.openSet = 'lines';
+    const l = state.profile.lines.find((x) => x.k === d.delline);
+    if (!l) return;
+    setProfile({ lines: state.profile.lines.filter((x) => x.k !== l.k) }); state.confirmLine = null; state.openSet = 'lines';
     toast('حُذف «' + l.n + '» — عملياته صارت بدون بند'); render(); return;
   }
   if (d.etype) {
@@ -377,7 +392,9 @@ document.addEventListener('change', (ev) => {
   if (el.id === 's-early') { setProfile({ earlySalary: el.value === 'on' }); toast('تم الحفظ'); return; }
   if (el.id === 's-start') { setProfile({ startDay: +el.value }); state.offset = 0; resetSamples(); toast('تم تحديث بداية الشهر'); return; }
   if (el.dataset.wallet !== undefined) {
-    const i = +el.dataset.wallet, f = el.dataset.wf, ws = state.profile.wallets.slice(), w = { ...ws[i] };
+    const ws = state.profile.wallets.slice(), i = ws.findIndex((x) => x.id === el.dataset.wallet), f = el.dataset.wf;
+    if (i < 0) return;
+    const w = { ...ws[i] };
     if (f === 'n') w.n = el.value.trim() || w.n;
     if (f === 'open') { w.open = toNum(el.value) || 0; w.asof = iso(new Date()); }
     if (f === 'cur') w.cur = el.value;
@@ -385,10 +402,11 @@ document.addEventListener('change', (ev) => {
     ws[i] = w; setProfile({ wallets: ws }); state.openSet = 'wallets'; if (f !== 'n') render(); return;
   }
   if (el.dataset.line !== undefined) {
-    const i = +el.dataset.line, f = el.dataset.lf, l = state.profile.lines[i];
-    if (f === 'n') { if (el.value.trim()) updateLine(i, { n: el.value.trim() }); return; }
-    if (f === 't') { updateLine(i, { t: el.value }); return; }
-    if (f === 'plan') { const v = Math.max(0, toNum(el.value) || 0); updateLine(i, l.cur === 'EGP' ? { pe: v } : { p: v }); state.openSet = 'lines'; render(); return; }
+    const k = el.dataset.line, f = el.dataset.lf, l = state.profile.lines.find((x) => x.k === k);
+    if (!l) return;
+    if (f === 'n') { if (el.value.trim()) updateLine(k, { n: el.value.trim() }); return; }
+    if (f === 't') { updateLine(k, { t: el.value }); return; }
+    if (f === 'plan') { const v = Math.max(0, toNum(el.value) || 0); updateLine(k, l.cur === 'EGP' ? { pe: v } : { p: v }); state.openSet = 'lines'; render(); return; }
   }
 });
 document.addEventListener('toggle', (ev) => { const d = ev.target; if (d.dataset && d.dataset.set) state.openSet = d.open ? d.dataset.set : state.openSet === d.dataset.set ? null : state.openSet; }, true);

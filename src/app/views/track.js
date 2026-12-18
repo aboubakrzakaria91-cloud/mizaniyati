@@ -1,7 +1,7 @@
 // المتابعة: net position, commitments, debts, money owed, jamiyas, goals and reimbursements.
 import { amtCur, commitments, debtLeft, debtsOf, jamState, lineName, lineOf, periodAt, periodKey, periodLabel, rate, realTxns, reimbOf, sumSar, toSar, walletBalance, withSar } from '../model.js';
 import { state } from '../state.js';
-import { esc, fmt, fmtDate, moneyTxt, parseIso, ymDiff, ymName } from '../util.js';
+import { dict, esc, fmt, fmtDate, moneyTxt, parseIso, ymDiff, ymName } from '../util.js';
 import { periodBar } from './common.js';
 
 export function renderTrack(el) {
@@ -14,7 +14,7 @@ export function renderTrack(el) {
   const origOwe = owe.reduce((a, x) => a + toSar(x.orig || x.amount, x.cur), 0);
   const pendR = realTxns().map((t) => ({ t, r: reimbOf(t) })).filter((x) => x.r && x.r.left > 0.009);
   const doneR = realTxns().map((t) => ({ t, r: reimbOf(t) })).filter((x) => x.r && x.r.got > 0).sort((a, b) => (a.t.date < b.t.date ? 1 : -1)).slice(0, 30);
-  const byFrom = {}; pendR.forEach((x) => (byFrom[x.r.from] = byFrom[x.r.from] || []).push(x));
+  const byFrom = dict(); pendR.forEach((x) => (byFrom[x.r.from] = byFrom[x.r.from] || []).push(x));
   const cmLeft = cm.filter((x) => !x.paid).reduce((a, x) => a + x.sar, 0), cmAll = cm.reduce((a, x) => a + x.sar, 0);
   const debtRow = (x) => {
     const left = debtLeft(x), o = x.orig || x.amount, pct = o ? Math.min(100, ((o - left) / o) * 100) : 0;

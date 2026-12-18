@@ -102,24 +102,24 @@
 <div class="row2">
 <div class="field">
 <label for="w-n-0">الاسم</label>
-<input id="w-n-0" type="text" dir="auto" data-wallet="0" data-wf="n" value="البنك">
+<input id="w-n-0" type="text" dir="auto" data-wallet="bank" data-wf="n" value="البنك">
 </div>
 <div class="field">
 <label for="w-o-0">الرصيد الافتتاحي (ر.س)</label>
-<input id="w-o-0" type="text" inputmode="decimal" data-wallet="0" data-wf="open" value="5000" placeholder="0">
+<input id="w-o-0" type="text" inputmode="decimal" data-wallet="bank" data-wf="open" value="5000" placeholder="0">
 </div>
 </div>
 <div class="row2">
 <div class="field">
 <label for="w-c-0">العملة</label>
-<select id="w-c-0" data-wallet="0" data-wf="cur">
+<select id="w-c-0" data-wallet="bank" data-wf="cur">
 <option value="SAR" selected="">ريال</option>
 <option value="EGP">جنيه</option>
 </select>
 </div>
 <div class="field">
 <label for="w-b-0">من الراتب؟</label>
-<select id="w-b-0" data-wallet="0" data-wf="budget">
+<select id="w-b-0" data-wallet="bank" data-wf="budget">
 <option value="1" selected="">نعم، تُخصم من الراتب</option>
 <option value="0">لا تُخصم (مدخرات)</option>
 </select>
@@ -134,24 +134,24 @@
 <div class="row2">
 <div class="field">
 <label for="w-n-1">الاسم</label>
-<input id="w-n-1" type="text" dir="auto" data-wallet="1" data-wf="n" value="كاش">
+<input id="w-n-1" type="text" dir="auto" data-wallet="cash" data-wf="n" value="كاش">
 </div>
 <div class="field">
 <label for="w-o-1">الرصيد الافتتاحي (ر.س)</label>
-<input id="w-o-1" type="text" inputmode="decimal" data-wallet="1" data-wf="open" value="300" placeholder="0">
+<input id="w-o-1" type="text" inputmode="decimal" data-wallet="cash" data-wf="open" value="300" placeholder="0">
 </div>
 </div>
 <div class="row2">
 <div class="field">
 <label for="w-c-1">العملة</label>
-<select id="w-c-1" data-wallet="1" data-wf="cur">
+<select id="w-c-1" data-wallet="cash" data-wf="cur">
 <option value="SAR" selected="">ريال</option>
 <option value="EGP">جنيه</option>
 </select>
 </div>
 <div class="field">
 <label for="w-b-1">من الراتب؟</label>
-<select id="w-b-1" data-wallet="1" data-wf="budget">
+<select id="w-b-1" data-wallet="cash" data-wf="budget">
 <option value="1" selected="">نعم، تُخصم من الراتب</option>
 <option value="0">لا تُخصم (مدخرات)</option>
 </select>
@@ -160,31 +160,31 @@
 <div class="wallet-foot">
 <span>الرصيد الحالي: <b class="num">300 ر.س</b>
 </span>
-<button class="btn ghost small-btn" data-delwallet="1" style="color:var(--bad)">حذف</button>
+<button class="btn ghost small-btn" data-delwallet="cash" style="color:var(--bad)">حذف</button>
 </div>
 </div>
 <div class="wallet">
 <div class="row2">
 <div class="field">
 <label for="w-n-2">الاسم</label>
-<input id="w-n-2" type="text" dir="auto" data-wallet="2" data-wf="n" value="مدخرات سابقة">
+<input id="w-n-2" type="text" dir="auto" data-wallet="savings" data-wf="n" value="مدخرات سابقة">
 </div>
 <div class="field">
 <label for="w-o-2">الرصيد الافتتاحي (ج.م)</label>
-<input id="w-o-2" type="text" inputmode="decimal" data-wallet="2" data-wf="open" value="20000" placeholder="0">
+<input id="w-o-2" type="text" inputmode="decimal" data-wallet="savings" data-wf="open" value="20000" placeholder="0">
 </div>
 </div>
 <div class="row2">
 <div class="field">
 <label for="w-c-2">العملة</label>
-<select id="w-c-2" data-wallet="2" data-wf="cur">
+<select id="w-c-2" data-wallet="savings" data-wf="cur">
 <option value="SAR">ريال</option>
 <option value="EGP" selected="">جنيه</option>
 </select>
 </div>
 <div class="field">
 <label for="w-b-2">من الراتب؟</label>
-<select id="w-b-2" data-wallet="2" data-wf="budget">
+<select id="w-b-2" data-wallet="savings" data-wf="budget">
 <option value="1">نعم، تُخصم من الراتب</option>
 <option value="0" selected="">لا تُخصم (مدخرات)</option>
 </select>
@@ -193,7 +193,7 @@
 <div class="wallet-foot">
 <span>الرصيد الحالي: <b class="num">18,000 ج.م</b>
 </span>
-<button class="btn ghost small-btn" data-delwallet="2" style="color:var(--bad)">حذف</button>
+<button class="btn ghost small-btn" data-delwallet="savings" style="color:var(--bad)">حذف</button>
 </div>
 </div>
 </div>
@@ -210,52 +210,52 @@
 </div>
 <div class="linerow">
 <span class="lname">
-<input type="text" dir="auto" aria-label="اسم البند" data-line="0" data-lf="n" value="الإيجار">
+<input type="text" dir="auto" aria-label="اسم البند" data-line="المنزل - الإيجار" data-lf="n" value="الإيجار">
 </span>
-<select aria-label="النوع" data-line="0" data-lf="t">
+<select aria-label="النوع" data-line="المنزل - الإيجار" data-lf="t">
 <option value="Needs" selected="">ضروريات</option>
 <option value="Wants">كماليات</option>
 <option value="Goals">أهداف</option>
 <option value="Safe">ادخار وأمان</option>
 </select>
 <span class="planin">
-<input type="text" inputmode="decimal" aria-label="المخطط" data-line="0" data-lf="plan" value="3000" placeholder="0">
+<input type="text" inputmode="decimal" aria-label="المخطط" data-line="المنزل - الإيجار" data-lf="plan" value="3000" placeholder="0">
 <span class="muted small">ر.س</span>
 </span>
-<button class="iconbtn sm" data-askdel="0" aria-label="حذف البند">✕</button>
+<button class="iconbtn sm" data-askdel="المنزل - الإيجار" aria-label="حذف البند">✕</button>
 </div>
 <div class="linerow">
 <span class="lname">
-<input type="text" dir="auto" aria-label="اسم البند" data-line="1" data-lf="n" value="المقاضي الشهرية">
+<input type="text" dir="auto" aria-label="اسم البند" data-line="المنزل - المقاضي الشهرية" data-lf="n" value="المقاضي الشهرية">
 </span>
-<select aria-label="النوع" data-line="1" data-lf="t">
+<select aria-label="النوع" data-line="المنزل - المقاضي الشهرية" data-lf="t">
 <option value="Needs" selected="">ضروريات</option>
 <option value="Wants">كماليات</option>
 <option value="Goals">أهداف</option>
 <option value="Safe">ادخار وأمان</option>
 </select>
 <span class="planin">
-<input type="text" inputmode="decimal" aria-label="المخطط" data-line="1" data-lf="plan" value="1200" placeholder="0">
+<input type="text" inputmode="decimal" aria-label="المخطط" data-line="المنزل - المقاضي الشهرية" data-lf="plan" value="1200" placeholder="0">
 <span class="muted small">ر.س</span>
 </span>
-<button class="iconbtn sm" data-askdel="1" aria-label="حذف البند">✕</button>
+<button class="iconbtn sm" data-askdel="المنزل - المقاضي الشهرية" aria-label="حذف البند">✕</button>
 </div>
 <div class="linerow">
 <span class="lname">
-<input type="text" dir="auto" aria-label="اسم البند" data-line="2" data-lf="n" value="صيانة المكيفات">
+<input type="text" dir="auto" aria-label="اسم البند" data-line="المنزل - صيانة المكيفات" data-lf="n" value="صيانة المكيفات">
 <span class="small muted">كل 2 أشهر · من نوفمبر 2026</span>
 </span>
-<select aria-label="النوع" data-line="2" data-lf="t">
+<select aria-label="النوع" data-line="المنزل - صيانة المكيفات" data-lf="t">
 <option value="Needs" selected="">ضروريات</option>
 <option value="Wants">كماليات</option>
 <option value="Goals">أهداف</option>
 <option value="Safe">ادخار وأمان</option>
 </select>
 <span class="planin">
-<input type="text" inputmode="decimal" aria-label="المخطط" data-line="2" data-lf="plan" value="300" placeholder="0">
+<input type="text" inputmode="decimal" aria-label="المخطط" data-line="المنزل - صيانة المكيفات" data-lf="plan" value="300" placeholder="0">
 <span class="muted small">ر.س</span>
 </span>
-<button class="iconbtn sm" data-askdel="2" aria-label="حذف البند">✕</button>
+<button class="iconbtn sm" data-askdel="المنزل - صيانة المكيفات" aria-label="حذف البند">✕</button>
 </div>
 </div>
 <div class="secblock">
@@ -263,35 +263,35 @@
 </div>
 <div class="linerow">
 <span class="lname">
-<input type="text" dir="auto" aria-label="اسم البند" data-line="3" data-lf="n" value="قسط السيارة">
+<input type="text" dir="auto" aria-label="اسم البند" data-line="السيارة - قسط السيارة" data-lf="n" value="قسط السيارة">
 </span>
-<select aria-label="النوع" data-line="3" data-lf="t">
+<select aria-label="النوع" data-line="السيارة - قسط السيارة" data-lf="t">
 <option value="Needs" selected="">ضروريات</option>
 <option value="Wants">كماليات</option>
 <option value="Goals">أهداف</option>
 <option value="Safe">ادخار وأمان</option>
 </select>
 <span class="planin">
-<input type="text" inputmode="decimal" aria-label="المخطط" data-line="3" data-lf="plan" value="1450" placeholder="0">
+<input type="text" inputmode="decimal" aria-label="المخطط" data-line="السيارة - قسط السيارة" data-lf="plan" value="1450" placeholder="0">
 <span class="muted small">ر.س</span>
 </span>
-<button class="iconbtn sm" data-askdel="3" aria-label="حذف البند">✕</button>
+<button class="iconbtn sm" data-askdel="السيارة - قسط السيارة" aria-label="حذف البند">✕</button>
 </div>
 <div class="linerow">
 <span class="lname">
-<input type="text" dir="auto" aria-label="اسم البند" data-line="4" data-lf="n" value="بنزين">
+<input type="text" dir="auto" aria-label="اسم البند" data-line="السيارة - بنزين" data-lf="n" value="بنزين">
 </span>
-<select aria-label="النوع" data-line="4" data-lf="t">
+<select aria-label="النوع" data-line="السيارة - بنزين" data-lf="t">
 <option value="Needs" selected="">ضروريات</option>
 <option value="Wants">كماليات</option>
 <option value="Goals">أهداف</option>
 <option value="Safe">ادخار وأمان</option>
 </select>
 <span class="planin">
-<input type="text" inputmode="decimal" aria-label="المخطط" data-line="4" data-lf="plan" value="400" placeholder="0">
+<input type="text" inputmode="decimal" aria-label="المخطط" data-line="السيارة - بنزين" data-lf="plan" value="400" placeholder="0">
 <span class="muted small">ر.س</span>
 </span>
-<button class="iconbtn sm" data-askdel="4" aria-label="حذف البند">✕</button>
+<button class="iconbtn sm" data-askdel="السيارة - بنزين" aria-label="حذف البند">✕</button>
 </div>
 </div>
 <div class="secblock">
@@ -299,35 +299,35 @@
 </div>
 <div class="linerow">
 <span class="lname">
-<input type="text" dir="auto" aria-label="اسم البند" data-line="5" data-lf="n" value="مطاعم">
+<input type="text" dir="auto" aria-label="اسم البند" data-line="الترفيه - مطاعم" data-lf="n" value="مطاعم">
 </span>
-<select aria-label="النوع" data-line="5" data-lf="t">
+<select aria-label="النوع" data-line="الترفيه - مطاعم" data-lf="t">
 <option value="Needs">ضروريات</option>
 <option value="Wants" selected="">كماليات</option>
 <option value="Goals">أهداف</option>
 <option value="Safe">ادخار وأمان</option>
 </select>
 <span class="planin">
-<input type="text" inputmode="decimal" aria-label="المخطط" data-line="5" data-lf="plan" value="600" placeholder="0">
+<input type="text" inputmode="decimal" aria-label="المخطط" data-line="الترفيه - مطاعم" data-lf="plan" value="600" placeholder="0">
 <span class="muted small">ر.س</span>
 </span>
-<button class="iconbtn sm" data-askdel="5" aria-label="حذف البند">✕</button>
+<button class="iconbtn sm" data-askdel="الترفيه - مطاعم" aria-label="حذف البند">✕</button>
 </div>
 <div class="linerow">
 <span class="lname">
-<input type="text" dir="auto" aria-label="اسم البند" data-line="6" data-lf="n" value="كوفي شوب">
+<input type="text" dir="auto" aria-label="اسم البند" data-line="الترفيه - كوفي شوب" data-lf="n" value="كوفي شوب">
 </span>
-<select aria-label="النوع" data-line="6" data-lf="t">
+<select aria-label="النوع" data-line="الترفيه - كوفي شوب" data-lf="t">
 <option value="Needs">ضروريات</option>
 <option value="Wants" selected="">كماليات</option>
 <option value="Goals">أهداف</option>
 <option value="Safe">ادخار وأمان</option>
 </select>
 <span class="planin">
-<input type="text" inputmode="decimal" aria-label="المخطط" data-line="6" data-lf="plan" value="250" placeholder="0">
+<input type="text" inputmode="decimal" aria-label="المخطط" data-line="الترفيه - كوفي شوب" data-lf="plan" value="250" placeholder="0">
 <span class="muted small">ر.س</span>
 </span>
-<button class="iconbtn sm" data-askdel="6" aria-label="حذف البند">✕</button>
+<button class="iconbtn sm" data-askdel="الترفيه - كوفي شوب" aria-label="حذف البند">✕</button>
 </div>
 </div>
 <div class="secblock">
@@ -335,19 +335,19 @@
 </div>
 <div class="linerow">
 <span class="lname">
-<input type="text" dir="auto" aria-label="اسم البند" data-line="7" data-lf="n" value="الاشتراكات الرقمية">
+<input type="text" dir="auto" aria-label="اسم البند" data-line="اشتراكات - الاشتراكات الرقمية" data-lf="n" value="الاشتراكات الرقمية">
 </span>
-<select aria-label="النوع" data-line="7" data-lf="t">
+<select aria-label="النوع" data-line="اشتراكات - الاشتراكات الرقمية" data-lf="t">
 <option value="Needs" selected="">ضروريات</option>
 <option value="Wants">كماليات</option>
 <option value="Goals">أهداف</option>
 <option value="Safe">ادخار وأمان</option>
 </select>
 <span class="planin">
-<input type="text" inputmode="decimal" aria-label="المخطط" data-line="7" data-lf="plan" value="120" placeholder="0">
+<input type="text" inputmode="decimal" aria-label="المخطط" data-line="اشتراكات - الاشتراكات الرقمية" data-lf="plan" value="120" placeholder="0">
 <span class="muted small">ر.س</span>
 </span>
-<button class="iconbtn sm" data-askdel="7" aria-label="حذف البند">✕</button>
+<button class="iconbtn sm" data-askdel="اشتراكات - الاشتراكات الرقمية" aria-label="حذف البند">✕</button>
 </div>
 </div>
 <div class="secblock">
@@ -355,19 +355,19 @@
 </div>
 <div class="linerow">
 <span class="lname">
-<input type="text" dir="auto" aria-label="اسم البند" data-line="8" data-lf="n" value="تابي">
+<input type="text" dir="auto" aria-label="اسم البند" data-line="أقساط - تابي" data-lf="n" value="تابي">
 </span>
-<select aria-label="النوع" data-line="8" data-lf="t">
+<select aria-label="النوع" data-line="أقساط - تابي" data-lf="t">
 <option value="Needs" selected="">ضروريات</option>
 <option value="Wants">كماليات</option>
 <option value="Goals">أهداف</option>
 <option value="Safe">ادخار وأمان</option>
 </select>
 <span class="planin">
-<input type="text" inputmode="decimal" aria-label="المخطط" data-line="8" data-lf="plan" value="391.06" placeholder="0">
+<input type="text" inputmode="decimal" aria-label="المخطط" data-line="أقساط - تابي" data-lf="plan" value="391.06" placeholder="0">
 <span class="muted small">ر.س</span>
 </span>
-<button class="iconbtn sm" data-askdel="8" aria-label="حذف البند">✕</button>
+<button class="iconbtn sm" data-askdel="أقساط - تابي" aria-label="حذف البند">✕</button>
 </div>
 </div>
 <div class="secblock">
@@ -375,19 +375,19 @@
 </div>
 <div class="linerow">
 <span class="lname">
-<input type="text" dir="auto" aria-label="اسم البند" data-line="9" data-lf="n" value="جمعية العائلة">
+<input type="text" dir="auto" aria-label="اسم البند" data-line="الجمعيات - جمعية العائلة" data-lf="n" value="جمعية العائلة">
 </span>
-<select aria-label="النوع" data-line="9" data-lf="t">
+<select aria-label="النوع" data-line="الجمعيات - جمعية العائلة" data-lf="t">
 <option value="Needs">ضروريات</option>
 <option value="Wants">كماليات</option>
 <option value="Goals">أهداف</option>
 <option value="Safe" selected="">ادخار وأمان</option>
 </select>
 <span class="planin">
-<input type="text" inputmode="decimal" aria-label="المخطط" data-line="9" data-lf="plan" value="1000" placeholder="0">
+<input type="text" inputmode="decimal" aria-label="المخطط" data-line="الجمعيات - جمعية العائلة" data-lf="plan" value="1000" placeholder="0">
 <span class="muted small">ر.س</span>
 </span>
-<button class="iconbtn sm" data-askdel="9" aria-label="حذف البند">✕</button>
+<button class="iconbtn sm" data-askdel="الجمعيات - جمعية العائلة" aria-label="حذف البند">✕</button>
 </div>
 </div>
 <div class="secblock">
@@ -395,19 +395,19 @@
 </div>
 <div class="linerow">
 <span class="lname">
-<input type="text" dir="auto" aria-label="اسم البند" data-line="10" data-lf="n" value="مصروف الأهل">
+<input type="text" dir="auto" aria-label="اسم البند" data-line="مصر - مصروف الأهل" data-lf="n" value="مصروف الأهل">
 </span>
-<select aria-label="النوع" data-line="10" data-lf="t">
+<select aria-label="النوع" data-line="مصر - مصروف الأهل" data-lf="t">
 <option value="Needs" selected="">ضروريات</option>
 <option value="Wants">كماليات</option>
 <option value="Goals">أهداف</option>
 <option value="Safe">ادخار وأمان</option>
 </select>
 <span class="planin">
-<input type="text" inputmode="decimal" aria-label="المخطط" data-line="10" data-lf="plan" value="5000" placeholder="0">
+<input type="text" inputmode="decimal" aria-label="المخطط" data-line="مصر - مصروف الأهل" data-lf="plan" value="5000" placeholder="0">
 <span class="muted small">ج.م</span>
 </span>
-<button class="iconbtn sm" data-askdel="10" aria-label="حذف البند">✕</button>
+<button class="iconbtn sm" data-askdel="مصر - مصروف الأهل" aria-label="حذف البند">✕</button>
 </div>
 </div>
 <div class="secblock">
@@ -415,19 +415,19 @@
 </div>
 <div class="linerow">
 <span class="lname">
-<input type="text" dir="auto" aria-label="اسم البند" data-line="11" data-lf="n" value="رد ديون">
+<input type="text" dir="auto" aria-label="اسم البند" data-line="سداد الديون - رد ديون" data-lf="n" value="رد ديون">
 </span>
-<select aria-label="النوع" data-line="11" data-lf="t">
+<select aria-label="النوع" data-line="سداد الديون - رد ديون" data-lf="t">
 <option value="Needs">ضروريات</option>
 <option value="Wants">كماليات</option>
 <option value="Goals">أهداف</option>
 <option value="Safe" selected="">ادخار وأمان</option>
 </select>
 <span class="planin">
-<input type="text" inputmode="decimal" aria-label="المخطط" data-line="11" data-lf="plan" value="500" placeholder="0">
+<input type="text" inputmode="decimal" aria-label="المخطط" data-line="سداد الديون - رد ديون" data-lf="plan" value="500" placeholder="0">
 <span class="muted small">ر.س</span>
 </span>
-<button class="iconbtn sm" data-askdel="11" aria-label="حذف البند">✕</button>
+<button class="iconbtn sm" data-askdel="سداد الديون - رد ديون" aria-label="حذف البند">✕</button>
 </div>
 </div>
 <div class="secblock">
@@ -435,19 +435,19 @@
 </div>
 <div class="linerow">
 <span class="lname">
-<input type="text" dir="auto" aria-label="اسم البند" data-line="12" data-lf="n" value="ادخار">
+<input type="text" dir="auto" aria-label="اسم البند" data-line="ادخار واستثمار - ادخار" data-lf="n" value="ادخار">
 </span>
-<select aria-label="النوع" data-line="12" data-lf="t">
+<select aria-label="النوع" data-line="ادخار واستثمار - ادخار" data-lf="t">
 <option value="Needs">ضروريات</option>
 <option value="Wants">كماليات</option>
 <option value="Goals">أهداف</option>
 <option value="Safe" selected="">ادخار وأمان</option>
 </select>
 <span class="planin">
-<input type="text" inputmode="decimal" aria-label="المخطط" data-line="12" data-lf="plan" value="1000" placeholder="0">
+<input type="text" inputmode="decimal" aria-label="المخطط" data-line="ادخار واستثمار - ادخار" data-lf="plan" value="1000" placeholder="0">
 <span class="muted small">ر.س</span>
 </span>
-<button class="iconbtn sm" data-askdel="12" aria-label="حذف البند">✕</button>
+<button class="iconbtn sm" data-askdel="ادخار واستثمار - ادخار" aria-label="حذف البند">✕</button>
 </div>
 </div>
 <div class="secblock">
@@ -455,19 +455,19 @@
 </div>
 <div class="linerow">
 <span class="lname">
-<input type="text" dir="auto" aria-label="اسم البند" data-line="13" data-lf="n" value="علاج">
+<input type="text" dir="auto" aria-label="اسم البند" data-line="شخصي - علاج" data-lf="n" value="علاج">
 </span>
-<select aria-label="النوع" data-line="13" data-lf="t">
+<select aria-label="النوع" data-line="شخصي - علاج" data-lf="t">
 <option value="Needs" selected="">ضروريات</option>
 <option value="Wants">كماليات</option>
 <option value="Goals">أهداف</option>
 <option value="Safe">ادخار وأمان</option>
 </select>
 <span class="planin">
-<input type="text" inputmode="decimal" aria-label="المخطط" data-line="13" data-lf="plan" value="" placeholder="0">
+<input type="text" inputmode="decimal" aria-label="المخطط" data-line="شخصي - علاج" data-lf="plan" value="" placeholder="0">
 <span class="muted small">ر.س</span>
 </span>
-<button class="iconbtn sm" data-askdel="13" aria-label="حذف البند">✕</button>
+<button class="iconbtn sm" data-askdel="شخصي - علاج" aria-label="حذف البند">✕</button>
 </div>
 </div>
 <div class="secblock">
@@ -475,19 +475,19 @@
 </div>
 <div class="linerow">
 <span class="lname">
-<input type="text" dir="auto" aria-label="اسم البند" data-line="14" data-lf="n" value="متفرقات">
+<input type="text" dir="auto" aria-label="اسم البند" data-line="أخرى - متفرقات" data-lf="n" value="متفرقات">
 </span>
-<select aria-label="النوع" data-line="14" data-lf="t">
+<select aria-label="النوع" data-line="أخرى - متفرقات" data-lf="t">
 <option value="Needs">ضروريات</option>
 <option value="Wants" selected="">كماليات</option>
 <option value="Goals">أهداف</option>
 <option value="Safe">ادخار وأمان</option>
 </select>
 <span class="planin">
-<input type="text" inputmode="decimal" aria-label="المخطط" data-line="14" data-lf="plan" value="300" placeholder="0">
+<input type="text" inputmode="decimal" aria-label="المخطط" data-line="أخرى - متفرقات" data-lf="plan" value="300" placeholder="0">
 <span class="muted small">ر.س</span>
 </span>
-<button class="iconbtn sm" data-askdel="14" aria-label="حذف البند">✕</button>
+<button class="iconbtn sm" data-askdel="أخرى - متفرقات" aria-label="حذف البند">✕</button>
 </div>
 </div>
 <div class="newline">

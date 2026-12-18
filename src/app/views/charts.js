@@ -1,5 +1,5 @@
 // SVG charts for the plan tab: cumulative spending and the last six months.
-import { elapsed, inBudget, inPeriod, isRefund, periodAt, periodLabel, planTotal, startDay, totals } from '../model.js';
+import { elapsed, inBudget, inPeriod, isRefund, periodAt, periodLabel, planCurve, planTotal, startDay, totals } from '../model.js';
 import { state } from '../state.js';
 import { esc, fmt, fmtDate, moneyTxt, parseIso } from '../util.js';
 
@@ -31,7 +31,7 @@ export function attachTip(box, n, xAt, html) {
 }
 export function drawCumulative(box, p, list) {
   const W = Math.max(260, box.clientWidth), H = 200, padT = 14, padB = 24, padL = 8, padR = 40;
-  const budget = planTotal();
+  const budget = planTotal(), plan = budget ? planCurve(p) : null;
   const daily = new Array(p.days).fill(0);
   list.forEach((t) => {
     if (!inBudget(t)) return;
@@ -44,7 +44,7 @@ export function drawCumulative(box, p, list) {
   const lastIdx = el2.current ? el2.daysGone - 1 : el2.future ? -1 : p.days - 1;
   const cum = []; let s = 0;
   for (let i = 0; i <= lastIdx; i++) { s += daily[i]; cum.push(s); }
-  const ymax = niceMax(Math.max(budget, s) * 1.05);
+  const ymax = niceMax(Math.max(budget, s, plan ? plan[p.days - 1] : 0) * 1.05);
   // RTL: day 1 on the right, time flows leftwards like the page.
   const x = (i) => W - padR - (i / (p.days - 1)) * (W - padR - padL);
   const y = (v) => padT + (1 - Math.max(0, v) / ymax) * (H - padT - padB);
@@ -52,7 +52,8 @@ export function drawCumulative(box, p, list) {
   for (let k = 0; k <= 4; k++) { const v = (ymax / 4) * k; g += `<line class="grid" x1="${padL}" x2="${W - padR}" y1="${y(v)}" y2="${y(v)}"/><text x="${W - padR + 6}" y="${y(v) + 4}" text-anchor="start">${shortNum(v)}</text>`; }
   const ticks = [0, Math.floor((p.days - 1) / 3), Math.floor((2 * (p.days - 1)) / 3), p.days - 1];
   ticks.forEach((i) => { const d = new Date(p.start.getFullYear(), p.start.getMonth(), p.start.getDate() + i); g += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${fmtDate(d, { day: 'numeric', month: 'short' })}</text>`; });
-  const pace = budget ? `<line x1="${x(0)}" y1="${y(budget / p.days)}" x2="${x(p.days - 1)}" y2="${y(budget)}" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="5 4"/>` : '';
+  // The plan line steps up on each commitment's due day and rises evenly for day-to-day spending.
+  const pace = plan ? `<polyline points="${plan.map((v, i) => x(i).toFixed(1) + ',' + y(v).toFixed(1)).join(' ')}" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="5 4"/>` : '';
   const pts = cum.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
   const area = cum.length ? `<polygon points="${x(0)},${y(0)} ${pts} ${x(cum.length - 1)},${y(0)}" fill="var(--accent)" opacity=".12"/>` : '';
   const line = cum.length ? `<polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>` : '';
@@ -60,7 +61,7 @@ export function drawCumulative(box, p, list) {
   box.innerHTML = svgEl(W, H, `${g}<line class="base" x1="${padL}" x2="${W - padR}" y1="${y(0)}" y2="${y(0)}"/>${pace}${area}${line}<line class="cross" x1="0" x2="0" y1="${padT}" y2="${y(0)}" stroke="var(--muted)" stroke-width="1" style="opacity:0"/>${end}`);
   attachTip(box, cum.length, x, (i) => {
     const d = new Date(p.start.getFullYear(), p.start.getMonth(), p.start.getDate() + i);
-    return { y: y(cum[i]), text: `<b>${fmtDate(d, { weekday: 'short', day: 'numeric', month: 'short' })}</b><br>هذا اليوم: ${moneyTxt(daily[i])}<br>التراكمي: ${moneyTxt(cum[i], 0)}${budget ? '<br>المخطط حتى اليوم: ' + moneyTxt((budget / p.days) * (i + 1), 0) : ''}` };
+    return { y: y(cum[i]), text: `<b>${fmtDate(d, { weekday: 'short', day: 'numeric', month: 'short' })}</b><br>هذا اليوم: ${moneyTxt(daily[i])}<br>التراكمي: ${moneyTxt(cum[i], 0)}${plan ? '<br>المخطط حتى اليوم: ' + moneyTxt(plan[i], 0) : ''}` };
   });
 }
 export function drawMonths(box) {

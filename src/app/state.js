@@ -3,6 +3,7 @@ import { defaultProfile } from '../core/profile.js';
 
 export const LS_KEY = 'mizaniyati.v2';
 export const LS_OLD = 'mizaniyati.v1';
+export const LS_DEVICE = 'mizaniyati.device';
 
 export const state = {
   profile: defaultProfile(),

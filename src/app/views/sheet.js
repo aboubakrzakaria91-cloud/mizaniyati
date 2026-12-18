@@ -1,7 +1,7 @@
 // The bottom sheet: editing a transaction (with splits) and the tracking forms.
 import { LINE, amtCur, debtLeft, lineName, lineOf, periodAt, periodKey, planOf, rate, realTxns, reimbOf, sections, toSar, walletOf, withSar } from '../model.js';
 import { state } from '../state.js';
-import { $, CAT, CUR_AR, INC_CATS, METHODS, esc, fmtDate, r2, toNum, ymDiff } from '../util.js';
+import { $, CAT, CUR_AR, INC_CATS, METHODS, esc, fmt, fmtDate, r2, toNum, ymDiff } from '../util.js';
 import { bmSelect, lineSelect, reimbFields } from './common.js';
 
 // ----- tracking forms (shown in the bottom sheet) -----
@@ -62,12 +62,25 @@ export function modalHtml(m) {
     const g = find('goals');
     title = 'إضافة مبلغ إلى «' + g.name + '»';
     body = fld('m-amount', 'المبلغ (' + CUR_AR[g.cur] + ')', '', 'inputmode="decimal"');
+  } else if (m.kind === 'restore') {
+    // What a backup file would change, shown before anything is touched.
+    const b = m.backup, have = new Set(realTxns().map((t) => t.id)), fresh = b.txns.filter((t) => !have.has(t.id)).length;
+    const at = b.at && !isNaN(Date.parse(b.at)) ? fmtDate(new Date(b.at), { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+    const pf = b.profile, count = (n, one, many) => fmt(n, 0) + ' ' + (n === 1 ? one : many);
+    title = 'استعادة نسخة احتياطية';
+    body = `<p class="small muted" style="margin:0">${at ? 'نسخة بتاريخ ' + esc(at) + '. ' : ''}لن يتغير شيء قبل أن تضغط «استعادة».</p>
+        <ul class="restore">
+          <li>العمليات في الملف: <b class="num">${fmt(b.txns.length, 0)}</b> — الجديدة منها: <b class="num">${fmt(fresh, 0)}</b>${b.txns.length - fresh ? ' (الباقي موجود عندك أصلاً ولن يتكرر)' : ''}</li>
+          ${b.skipped ? `<li class="delta-up">⚠ ${count(b.skipped, 'سطر غير صالح سيُتجاهل', 'أسطر غير صالحة ستُتجاهل')}</li>` : ''}
+          ${pf ? `<li>ستُستبدل الخطة والإعدادات بما في الملف: ${count(pf.lines.length, 'بند', 'بنود')}، ${count(pf.wallets.length, 'محفظة', 'محافظ')}، ${count(pf.debts.length, 'دين', 'ديون')}، ${count(pf.bills.length, 'التزام', 'التزامات')}، ${count(pf.jams.length, 'جمعية', 'جمعيات')}، ${count(pf.goals.length, 'هدف', 'أهداف')}.</li>`
+            : '<li>الملف لا يحتوي على الخطة والإعدادات — ستُضاف العمليات فقط.</li>'}
+        </ul>`;
   }
   const canDel = /-edit$/.test(m.kind);
   return `<div class="sheet-bg" data-act="close-sheet"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="m-title">
       <h3><span id="m-title">${esc(title)}</span><button class="iconbtn" data-act="close-sheet" aria-label="إغلاق">✕</button></h3>
       ${body}
-      <div class="btns"><button class="btn" data-act="m-save" style="flex:1">حفظ</button>${canDel ? del() : ''}</div>
+      <div class="btns"><button class="btn" data-act="m-save" style="flex:1">${m.kind === 'restore' ? 'استعادة' : 'حفظ'}</button>${canDel ? del() : m.kind === 'restore' ? '<button class="btn ghost" data-act="close-sheet">إلغاء</button>' : ''}</div>
     </div></div>`;
 }
 

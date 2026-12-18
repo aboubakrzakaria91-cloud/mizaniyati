@@ -17,7 +17,7 @@ try {
   if (sharedText) history.replaceState(null, '', location.pathname);
 } catch (e) { sharedText = ''; }
 
-Store.loadLocal();
+Store.load();
 state.mode = 'local';
 render();
 if (nativeSmsOn()) syncSms();

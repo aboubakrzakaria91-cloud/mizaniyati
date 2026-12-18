@@ -2,9 +2,10 @@
 // No DOM here except the toast; every screen reads through these functions.
 import { state } from './state.js';
 import { Store } from './store.js';
-import { SEC_ICON, curTxt, fmtDate, iso, moneyTxt, monthKey, parseIso, r2, ymAdd, ymDiff } from './util.js';
+import { SEC_ICON, curTxt, dict, fmtDate, iso, moneyTxt, monthKey, own, r2, ymAdd, ymDiff } from './util.js';
 import { normalizeMerchant } from '../core/parser.js';
 import { PLAN_EGP_RATE } from '../core/plan.js';
+import * as P from '../core/periods.js';
 
 // ---------- profile lookups ----------
 export const rate = () => (state.profile.rates && state.profile.rates.EGP) || PLAN_EGP_RATE;
@@ -12,11 +13,15 @@ export const toSar = (amount, cur) => (cur === 'EGP' ? amount / rate() : amount)
 export const fromSar = (sar, cur) => (cur === 'EGP' ? sar * rate() : sar);
 let lineCache = null, lineCacheFor = null;
 export function LINE() {
-  if (lineCacheFor !== state.profile.lines) { lineCache = Object.fromEntries(state.profile.lines.map((l) => [l.k, l])); lineCacheFor = state.profile.lines; }
+  if (lineCacheFor !== state.profile.lines) { lineCache = dict(Object.fromEntries(state.profile.lines.map((l) => [l.k, l]))); lineCacheFor = state.profile.lines; }
   return lineCache;
 }
 export const sections = () => [...new Set(state.profile.lines.map((l) => l.s))];
-export const secIcon = (s) => SEC_ICON[s] || (state.profile.secIcons || {})[s] || (s === state.profile.meSec ? '👤' : '📁');
+// Section icons are inserted as markup, so one from a backup is used only if it is a short plain emoji.
+export const secIcon = (s) => {
+  const v = SEC_ICON[s] || own(state.profile.secIcons, s);
+  return typeof v === 'string' && v.length <= 8 && !/[<>&"'\\]/.test(v) ? v : s === state.profile.meSec ? '👤' : '📁';
+};
 // A line can apply every N months (e.g. a cost shared month-by-month with family): it plans 0 in the off months.
 // …or only in one month (a one-off planned cost).
 export const onMonth = (x, pk) => (x.only ? x.only === pk : !(x.every > 1 && x.from) || (((ymDiff(x.from, pk) % x.every) + x.every) % x.every === 0));
@@ -38,8 +43,8 @@ export function lineFor(t) {
     return l ? l.k : '';
   };
   const m = (t.merchant || '').toLowerCase(), note = t.note || '', cat = t.cat, amt = t.amount;
-  const nm = normalizeMerchant(t.merchant || ''), lr = state.profile.lineRules || {};
-  if (nm && lr[nm] !== undefined && (lr[nm] === '' || L[lr[nm]])) return lr[nm];
+  const nm = normalizeMerchant(t.merchant || ''), ruled = nm ? own(state.profile.lineRules, nm) : undefined;
+  if (typeof ruled === 'string' && (ruled === '' || L[ruled])) return ruled;
   if (/تذكرة طيران|تذكره طيران|تذاكر/.test(note)) return byName(/تذكر/) || pick('أخرى - طوارئ وغير متوقع');
   if (/ديون|دين/.test(note)) return pick('سداد الديون - رد ديون');
   if (/قسط السيار[ةه]/.test(note) || /\bjebi\b/.test(m)) return byName(/قسط السيار/);
@@ -70,23 +75,23 @@ export function lineFor(t) {
 // with the same amount, a recurring amount they always file the same way — then falls back to keyword rules.
 export const GENERIC = /^(حوال[ةه]|تحويل|transfer|تسوق|شراء|سحب|مدى|فيزا)?$/;
 let hist = null;
-export function history() {
+export function learnedLines() {
   if (hist) return hist;
-  const byM = {}, byAmt = {};
+  const byM = dict(), byAmt = dict();
   for (const t of expand(realTxns())) {
     if (t.type !== 'expense' || t.part || !t.line || !LINE()[t.line]) continue;
     const nm = normalizeMerchant(t.merchant || '');
-    if (!GENERIC.test(nm)) { const m = (byM[nm] = byM[nm] || {}); m[t.line] = (m[t.line] || 0) + 1; }
-    if (t.amount >= 50) { const a = (byAmt[t.amount.toFixed(2)] = byAmt[t.amount.toFixed(2)] || {}); a[t.line] = (a[t.line] || 0) + 1; }
+    if (!GENERIC.test(nm)) { const m = (byM[nm] = byM[nm] || dict()); m[t.line] = (m[t.line] || 0) + 1; }
+    if (t.amount >= 50) { const key = t.amount.toFixed(2), a = (byAmt[key] = byAmt[key] || dict()); a[t.line] = (a[t.line] || 0) + 1; }
   }
   return (hist = { byM, byAmt });
 }
 export const topOf = (m, min) => { let best = '', n = 0; for (const [k, c] of Object.entries(m || {})) if (c > n) { best = k; n = c; } return n >= (min || 1) ? best : ''; };
 export function predictLine(t) {
   if (t.type !== 'expense') return '';
-  const nm = normalizeMerchant(t.merchant || ''), lr = state.profile.lineRules || {};
-  if (nm && lr[nm] !== undefined && (lr[nm] === '' || LINE()[lr[nm]])) return lr[nm];
-  const H = history();
+  const nm = normalizeMerchant(t.merchant || ''), ruled = nm ? own(state.profile.lineRules, nm) : undefined;
+  if (typeof ruled === 'string' && (ruled === '' || LINE()[ruled])) return ruled;
+  const H = learnedLines();
   if (nm && !GENERIC.test(nm)) { const k = topOf(H.byM[nm]); if (k) return k; }
   // Same amount as a monthly commitment (installments, jamiyas, fixed transfers).
   for (const b of [...(state.profile.bills || []), ...(state.profile.jams || []).map((j) => ({ amount: j.monthly, cur: j.cur, line: j.line }))]) {
@@ -142,8 +147,8 @@ export function addTxns(list) {
     (state.months[k] = state.months[k] || []).push(t);
     touched.add(k);
   }
-  touched.forEach((k) => { state.months[k].sort((a, b) => (a.date < b.date ? -1 : 1)); Store.saveMonth(k); });
-  if (state.mode !== 'cloud') Store.saveLocal();
+  touched.forEach((k) => state.months[k].sort((a, b) => (a.date < b.date ? -1 : 1)));
+  Store.save();
 }
 export function findTxn(id) {
   for (const [k, arr] of Object.entries(state.months)) { const i = arr.findIndex((t) => t.id === id); if (i >= 0) return { k, i }; }
@@ -153,38 +158,25 @@ export function updateTxn(id, patch) {
   const f = findTxn(id); if (!f) return;
   const t = { ...state.months[f.k][f.i], ...patch };
   const nk = monthKey(t.date);
-  if (nk === f.k) { state.months[f.k] = state.months[f.k].slice(); state.months[f.k][f.i] = t; Store.saveMonth(f.k); }
+  if (nk === f.k) { state.months[f.k] = state.months[f.k].slice(); state.months[f.k][f.i] = t; }
   else {
-    state.months[f.k] = state.months[f.k].filter((x) => x.id !== id); Store.saveMonth(f.k);
-    (state.months[nk] = state.months[nk] || []).push(t); state.months[nk].sort((a, b) => (a.date < b.date ? -1 : 1)); Store.saveMonth(nk);
+    state.months[f.k] = state.months[f.k].filter((x) => x.id !== id);
+    (state.months[nk] = state.months[nk] || []).push(t); state.months[nk].sort((a, b) => (a.date < b.date ? -1 : 1));
   }
-  if (state.mode !== 'cloud') Store.saveLocal();
+  Store.save();
 }
 export function deleteTxn(id) {
   const f = findTxn(id); if (!f) return;
   state.months[f.k] = state.months[f.k].filter((x) => x.id !== id);
-  Store.saveMonth(f.k);
-  if (state.mode !== 'cloud') Store.saveLocal();
+  Store.save();
 }
-export function setProfile(patch) { state.profile = { ...state.profile, ...patch }; Store.saveProfile(); if (state.mode !== 'cloud') Store.saveLocal(); }
+export function setProfile(patch) { state.profile = { ...state.profile, ...patch }; Store.save(); }
 export function knownHashes() { return new Set(realTxns().map((t) => t.hash).filter(Boolean)); }
 
 // ---------- periods ----------
-export function startDay() { return Math.min(28, Math.max(1, state.profile.startDay || 1)); }
-export function periodAt(offset) {
-  const S = startDay(), now = new Date();
-  let y = now.getFullYear(), m = now.getMonth();
-  if (now.getDate() < S) m -= 1;
-  const start = new Date(y, m + offset, S), end = new Date(y, m + offset + 1, S);
-  return { start, end, s: iso(start), e: iso(end), days: Math.round((end - start) / 86400000) };
-}
-export function periodOfDate(isoStr) {
-  const S = startDay(), d = parseIso(isoStr);
-  let y = d.getFullYear(), m = d.getMonth();
-  if (d.getDate() < S) m -= 1;
-  const start = new Date(y, m, S), end = new Date(y, m + 1, S);
-  return { start, end, s: iso(start), e: iso(end), days: Math.round((end - start) / 86400000) };
-}
+export const startDay = () => P.clampStartDay(state.profile.startDay || 1);
+export const periodAt = (offset) => P.periodAt(offset, startDay());
+export const periodOfDate = (isoStr) => P.periodOfDate(isoStr, startDay());
 export function periodLabel(p) {
   const last = new Date(p.end.getTime() - 86400000);
   const name = fmtDate(last, { month: 'long', year: 'numeric' });
@@ -193,26 +185,14 @@ export function periodLabel(p) {
 }
 // A transaction counts in its date's period unless it carries a budget month (bm = 'YYYY-MM' of that period's start).
 // A period is named after the month it pays for: the month its last day falls in (salary-to-salary months).
-export const periodKey = (p) => iso(new Date(p.end.getTime() - 86400000)).slice(0, 7);
+export const periodKey = P.periodKey;
 export const inPeriod = (p) => { const k = periodKey(p); return allTxns().filter((t) => (t.bm ? t.bm === k : t.date >= p.s && t.date < p.e)); };
-// Salary that lands in the last days of a period pays for the next one.
-export function autoBudgetMonth(t) {
-  if (t.bm !== undefined || t.type !== 'income' || t.cat !== 'salary' || state.profile.earlySalary === false) return t;
-  const p = periodOfDate(t.date);
-  const daysLeft = (p.end - parseIso(t.date)) / 86400000;
-  return daysLeft <= (state.profile.earlySalaryDays || 7) ? { ...t, bm: periodKey(periodOfDate(p.e)) } : t;
-}
-export function elapsed(p) {
-  const now = new Date();
-  if (now >= p.end) return { frac: 1, daysGone: p.days, daysLeft: 0, current: false };
-  if (now < p.start) return { frac: 0, daysGone: 0, daysLeft: p.days, current: false, future: true };
-  const daysGone = Math.floor((now - p.start) / 86400000) + 1;
-  return { frac: (now - p.start) / (p.end - p.start), daysGone, daysLeft: p.days - daysGone + 1, current: true };
-}
+export const autoBudgetMonth = (t) => P.autoBudgetMonth(t, state.profile);
+export const elapsed = (p) => P.elapsed(p);
 // Money for one period: what came in, what went out from salary wallets, and what was paid from savings.
 export function totals(list) {
   let income = 0, spent = 0, savings = 0, savingsEgp = 0;
-  const byLine = {}, bySec = {}; let unassigned = 0;
+  const byLine = dict(), bySec = dict(); let unassigned = 0;
   for (const t of expand(list)) {
     if (t.type === 'internal') continue; // money moved between his own accounts is neither spent nor earned
     const budget = inBudget(t);
@@ -280,7 +260,7 @@ export function jamState(j, pk) {
 
 // This period's commitments: fixed bills plus each running jamiya's payment.
 export function commitments(p) {
-  const pk = periodKey(p), list = inPeriod(p), manual = (state.profile.paid || {})[pk] || {};
+  const pk = periodKey(p), list = inPeriod(p), manual = own(state.profile.paid, pk) || {};
   const items = [];
   for (const b of state.profile.bills || []) {
     let left = null;
@@ -297,7 +277,9 @@ export function commitments(p) {
   for (const it of items) {
     const got = it.line ? expand(list).filter((t) => t.type === 'expense' && lineOf(t) === it.line).reduce((a, t) => a + inCur(t, it.cur), 0) : 0;
     it.auto = got >= it.amount * 0.9;
-    it.paid = manual[it.id] !== undefined ? manual[it.id] : it.auto;
+    const mark = own(manual, it.id);
+    it.paid = mark !== undefined ? !!mark : it.auto;
+    it.got = got;
     it.sar = toSar(it.amount, it.cur);
     let due = new Date(p.start.getFullYear(), p.start.getMonth(), it.day);
     if (due < p.start) due = new Date(p.start.getFullYear(), p.start.getMonth() + 1, it.day);
@@ -326,3 +308,37 @@ export function walletBalance(w) {
 // Caches rebuilt from the data: cleared on every render and when the month start changes.
 export function resetLearned() { hist = null; }
 export function resetSamples() { sampleCache = null; }
+
+// ---------- forecast ----------
+// Commitments (rent, installments, jamiyas) are paid once a month, so paying them early is not "spending fast": they
+// count at their full amount. Only day-to-day spending is spread over the month: by the plan in the first week (too
+// little data to extrapolate), then at the actual pace.
+export function forecast(p, tt, base) {
+  const el = elapsed(p), cm = commitments(p), L = LINE();
+  const fixedLines = new Set(cm.map((x) => x.line).filter((k) => k && L[k]));
+  let fixedSpent = 0, fixedPlan = 0;
+  for (const k of fixedLines) { fixedSpent += tt.byLine[k] || 0; fixedPlan += planOf(L[k]); }
+  // What is still to pay this month on commitments not yet marked paid.
+  const fixedDue = cm.filter((x) => !x.paid).reduce((a, x) => a + Math.max(0, x.sar - toSar(x.got || 0, x.cur)), 0);
+  const varSpent = tt.spent - fixedSpent;
+  const planVar = planTotal() - fixedPlan;
+  const varBudget = planVar > 0 ? planVar : Math.max(0, base - fixedSpent - fixedDue);
+  let projected = tt.spent;
+  if (el.current) projected = fixedSpent + fixedDue + (el.daysGone >= 7 ? (varSpent / el.daysGone) * p.days : Math.max(varSpent, varBudget));
+  // Where spending should be by now if it follows the plan: commitments paid so far plus the elapsed share of the rest.
+  const expectedNow = el.current ? fixedSpent + varBudget * el.frac : tt.spent;
+  return { el, cm, projected, expectedNow, fixedSpent, fixedDue, varSpent, varBudget };
+}
+
+// The plan as a running total over the period, for the cumulative chart: each commitment on its due day, the rest
+// spread evenly.
+export function planCurve(p) {
+  const L = LINE(), cm = commitments(p), fixedLines = new Set(cm.map((x) => x.line).filter((k) => k && L[k]));
+  let fixedPlan = 0; for (const k of fixedLines) fixedPlan += planOf(L[k]);
+  const varPlan = Math.max(0, planTotal() - fixedPlan);
+  const steps = new Array(p.days).fill(0);
+  for (const x of cm) steps[Math.min(p.days - 1, Math.max(0, Math.floor((x.due - p.start) / 86400000)))] += x.sar;
+  const out = []; let fixed = 0;
+  for (let i = 0; i < p.days; i++) { fixed += steps[i]; out.push(fixed + (varPlan * (i + 1)) / p.days); }
+  return out;
+}

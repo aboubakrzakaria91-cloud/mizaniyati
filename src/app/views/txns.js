@@ -1,7 +1,7 @@
 // العمليات: the month's transactions with search and filters.
 import { LINE, inBudget, inPeriod, lineName, lineOf, partsOf, periodAt, totals, walletOf } from '../model.js';
 import { state } from '../state.js';
-import { $, esc, fmt, fmtDate, moneyTxt, parseIso } from '../util.js';
+import { $, dict, esc, fmt, fmtDate, moneyTxt, parseIso } from '../util.js';
 import { lineSelect, periodBar, txRow } from './common.js';
 import { normalizeDigits } from '../../core/parser.js';
 
@@ -28,7 +28,7 @@ export function renderTxns(el) {
   const f = state.txFilter;
   const q = normalizeDigits(f.q).toLowerCase().trim();
   const list = inPeriod(p).filter((t) => txMatches(t, f, q)).sort((a, b) => (a.date < b.date ? 1 : -1));
-  const days = {};
+  const days = dict();
   list.forEach((t) => (days[t.date.slice(0, 10)] = days[t.date.slice(0, 10)] || []).push(t));
   const tt = totals(list);
   const prevQ = document.activeElement && document.activeElement.id === 'tx-q';

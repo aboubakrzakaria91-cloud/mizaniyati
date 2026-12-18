@@ -323,3 +323,6 @@ details.dist summary::-webkit-details-marker { display: none; }
 .rgroup .rowline { border-bottom: 0; align-items: center; }
 .linkbtn { background: none; border: 0; color: var(--accent); font: inherit; text-decoration: underline; padding: 0 4px; cursor: pointer; }
 .rdone { margin-top: 8px; } .rdone summary { cursor: pointer; padding: 4px 0; }
+
+/* restore preview */
+.restore { margin: 0; padding-inline-start: 20px; display: grid; gap: 6px; font-size: 14px; }

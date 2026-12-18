@@ -1,5 +1,5 @@
 // الرئيسية: what is left this month, pace, quick add, commitments and recent transactions.
-import { amtCur, baseIncome, commitments, debtsOf, elapsed, inBudget, inPeriod, isSample, periodAt, realTxns, reimbOf, sumSar, toSar, totals } from '../model.js';
+import { amtCur, baseIncome, commitments, debtsOf, forecast, inBudget, inPeriod, isSample, periodAt, realTxns, reimbOf, sumSar, surplusFor, toSar, totals } from '../model.js';
 import { state } from '../state.js';
 import { curTxt, esc, fmt, fmtDate, iso, money, moneyTxt } from '../util.js';
 import { banners, overCard, periodBar, sectionBars, surplusNote, txRow } from './common.js';
@@ -10,14 +10,16 @@ export function renderHome(el) {
   const tt = totals(list);
   const base = baseIncome(tt);
   const rem = base - tt.spent;
-  const el2 = elapsed(p);
+  const fc = forecast(p, tt, base), el2 = fc.el, projected = fc.projected;
   const frac = base ? tt.spent / base : 0;
+  // Pace: compared with where spending should be by today if it follows the plan, commitments paid so far included.
+  const paceFrac = base ? Math.min(1, fc.expectedNow / base) : el2.frac;
   let status = 'good', statusTxt = 'ضمن الخطة';
   if (frac >= 1) { status = 'bad'; statusTxt = 'تجاوزت الدخل'; }
-  else if (el2.current && frac > el2.frac + 0.03) { status = 'warn'; statusTxt = 'تصرف أسرع من الخطة'; }
+  else if (el2.current && tt.spent > fc.expectedNow + 0.03 * base) { status = 'warn'; statusTxt = 'تصرف أسرع من الخطة'; }
   else if (el2.future) statusTxt = 'شهر قادم';
-  const daily = el2.current && el2.daysLeft ? Math.max(0, rem) / el2.daysLeft : 0;
-  const projected = el2.current && el2.daysGone ? (tt.spent / el2.daysGone) * p.days : tt.spent;
+  // What can still go on day-to-day spending each day: after commitments still due and the monthly amount set aside.
+  const daily = el2.current && el2.daysLeft ? Math.max(0, rem - fc.fixedDue - surplusFor()) / el2.daysLeft : 0;
   const todayIso = iso(new Date()).slice(0, 10);
   const today = list.filter((t) => t.type === 'expense' && inBudget(t) && t.date.slice(0, 10) === todayIso).reduce((a, t) => a + t.amount, 0);
   const recent = list.slice().sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 6);
@@ -28,7 +30,7 @@ export function renderHome(el) {
       <div class="big ${rem < 0 ? 'neg' : ''}">${money(Math.abs(rem), 0)}</div>
       <div class="gauge" role="img" aria-label="صرفت ${fmt(frac * 100, 0)}٪ من الدخل">
         <div class="fill ${status === 'good' ? '' : status}" style="width:${Math.min(100, frac * 100).toFixed(1)}%"></div>
-        ${el2.current ? `<div class="pace" style="inset-inline-start:${(el2.frac * 100).toFixed(1)}%" data-label="اليوم"></div>` : ''}
+        ${el2.current ? `<div class="pace" style="inset-inline-start:${(paceFrac * 100).toFixed(1)}%" data-label="المخطط لليوم"></div>` : ''}
       </div>
       <div class="gauge-legend"><span>صرفت <b class="num">${fmt(tt.spent, 0)}</b> من <span class="num">${fmt(base, 0)}</span> ر.س</span><span class="num">${fmt(frac * 100, 0)}٪</span></div>
       ${surplusNote(rem)}

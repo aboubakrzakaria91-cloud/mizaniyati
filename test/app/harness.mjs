@@ -18,13 +18,13 @@ function seededRandom(seed) {
   };
 }
 
-export async function openApp(data, { now = FIXED_NOW } = {}) {
+export async function openApp(data, { now = FIXED_NOW, url = 'https://mizaniyati.test/', before } = {}) {
   const errors = [];
   const virtualConsole = new VirtualConsole();
   virtualConsole.on('jsdomError', (e) => errors.push(e.message || String(e)));
 
   const dom = new JSDOM(page(), {
-    url: 'https://mizaniyati.test/',
+    url,
     runScripts: 'dangerously',
     pretendToBeVisual: true,
     virtualConsole,
@@ -41,6 +41,7 @@ export async function openApp(data, { now = FIXED_NOW } = {}) {
       window.confirm = () => true;
       window.addEventListener('error', (e) => errors.push(e.message));
       if (data) window.localStorage.setItem('mizaniyati.v2', JSON.stringify(data));
+      if (before) before(window);
     },
   });
 
@@ -53,6 +54,20 @@ export async function openApp(data, { now = FIXED_NOW } = {}) {
     window,
     document,
     errors,
+    settle,
+    // Reads what the app saved, as the next start would see it.
+    saved() {
+      return JSON.parse(window.localStorage.getItem('mizaniyati.v2') || 'null');
+    },
+    // Types a value into a field and fires the events a person's typing would.
+    async change(selector, value) {
+      const el = document.querySelector(selector);
+      if (!el) throw new Error('No element matches ' + selector);
+      el.value = value;
+      el.dispatchEvent(new window.Event('input', { bubbles: true }));
+      el.dispatchEvent(new window.Event('change', { bubbles: true }));
+      await settle();
+    },
     async click(selector) {
       const el = document.querySelector(selector);
       if (!el) throw new Error('No element matches ' + selector);

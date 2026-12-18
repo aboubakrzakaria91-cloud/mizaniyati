@@ -4,7 +4,7 @@ import globals from 'globals';
 
 const rules = {
   'no-undef': 'error',
-  'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none' }],
+  'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none', ignoreRestSiblings: true }],
   'no-redeclare': 'error',
   'no-dupe-keys': 'error',
   'no-unreachable': 'error',

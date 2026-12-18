@@ -2,7 +2,7 @@
 import { Native, nativeSmsOn } from '../android.js';
 import { LINE, amtCur, isSample, isSplit, lineName, lineOf, partsOf, periodAt, periodKey, periodLabel, periodOfDate, planOf, reimbNames, secIcon, sections, surplusFor, surplusTarget, walletOf } from '../model.js';
 import { state } from '../state.js';
-import { CAT, CUR_AR, curTxt, esc, fmt, fmtDate, iso, moneyTxt, parseIso } from '../util.js';
+import { CAT, CUR_AR, curTxt, dict, esc, fmt, fmtDate, iso, moneyTxt, parseIso } from '../util.js';
 
 export const reimbFields = (pre, on, from, amt, cur) => `<label class="check"><input type="checkbox" id="${pre}-reimb" ${on ? 'checked' : ''}> سيُسترد هذا المبلغ أو جزء منه</label>
       ${on ? `<div class="row2 reimbbox"><div class="field"><label for="${pre}-rfrom">من؟</label><input id="${pre}-rfrom" type="text" dir="auto" list="${pre}-rnames" value="${esc(from || '')}" placeholder="الشركة، صديق…"><datalist id="${pre}-rnames">${reimbNames().map((n) => `<option value="${esc(n)}"></option>`).join('')}</datalist></div>
@@ -20,6 +20,7 @@ export function periodBar() {
 
 export function banners() {
   let h = '';
+  if (state.storageFull) h += `<div class="banner bad"><span><b>آخر تعديلاتك لم تُحفظ على هذا الجهاز</b> لأن مساحة التخزين ممتلئة. احفظ نسخة احتياطية من «المزيد» الآن.</span><button class="btn" data-go="settings" style="padding:8px 14px">المزيد</button></div>`;
   if (state.migrated) h += `<div class="banner sample"><span><b>تم الانتقال للإصدار الجديد.</b> نُقلت كل عملياتك، ونسخة الإصدار القديم باقية على جهازك كما هي.</span><button class="btn ghost" data-act="dismiss-migrated" style="padding:6px 12px">تمام</button></div>`;
   if (isSample()) h += `<div class="banner sample"><span><b>هذه بيانات توضيحية</b>. ستختفي عند إضافة أول عملية لك.</span><button class="btn" data-go="add" style="padding:8px 14px">أضف أول عملية</button></div>`;
   if (Native && !nativeSmsOn()) h += `<div class="banner sample"><span><b>فعّل قراءة رسائل البنك تلقائياً</b> ليسجّل التطبيق عملياتك بنفسه.</span><button class="btn" data-act="sms-enable" style="padding:8px 14px">تفعيل</button></div>`;
@@ -59,7 +60,7 @@ export function sectionBars(tt, limit) {
   const rows = Object.entries(tt.bySec).sort((a, b) => b[1] - a[1]);
   if (tt.unassigned) rows.push(['__none', tt.unassigned]);
   if (!rows.length) return '<div class="empty">لا توجد مصروفات في هذا الشهر</div>';
-  const plans = {}; state.profile.lines.forEach((l) => (plans[l.s] = (plans[l.s] || 0) + planOf(l)));
+  const plans = dict(); state.profile.lines.forEach((l) => (plans[l.s] = (plans[l.s] || 0) + planOf(l)));
   const max = Math.max(...rows.map((r) => Math.max(r[1], plans[r[0]] || 0)));
   return '<div class="cats">' + rows.slice(0, limit || rows.length).map(([s, v]) => {
     const p = plans[s] || 0, over = p && v > p;
