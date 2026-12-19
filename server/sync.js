@@ -57,10 +57,12 @@ export async function sync(req, db, ctx) {
     const rows = await db.query(ROW_SQL + ' WHERE rev > $1 ORDER BY rev LIMIT $2', [since, PAGE]);
     // What the server now holds for every row this device sent: its own change, or a newer one from elsewhere.
     const mine = list.length ? await db.query(ROW_SQL + ' WHERE (kind, id) IN (SELECT * FROM unnest($1::text[], $2::text[]))', [kinds, ids]) : [];
-    return { rows, mine };
+    const [user] = await db.query('SELECT pin_changed_at FROM app_user WHERE id = 1');
+    return { rows, mine, pinChangedAt: user ? new Date(user.pin_changed_at).toISOString() : null };
   });
 
   const more = res.rows.length === PAGE;
   const cursor = res.rows.length ? Number(res.rows[res.rows.length - 1].rev) : since;
-  return json(200, { cursor, more, rows: res.rows.map(out), mine: res.mine.map(out), serverTime: now });
+  // pinChangedAt: a phone whose copy of the PIN is older asks the server when the PIN typed does not match it.
+  return json(200, { cursor, more, rows: res.rows.map(out), mine: res.mine.map(out), serverTime: now, pinChangedAt: res.pinChangedAt });
 }

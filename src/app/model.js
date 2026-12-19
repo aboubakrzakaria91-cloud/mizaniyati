@@ -148,7 +148,7 @@ export function addTxns(list) {
     touched.add(k);
   }
   touched.forEach((k) => state.months[k].sort((a, b) => (a.date < b.date ? -1 : 1)));
-  Store.save();
+  Store.save(list.map((t) => 'txn:' + t.id));
 }
 export function findTxn(id) {
   for (const [k, arr] of Object.entries(state.months)) { const i = arr.findIndex((t) => t.id === id); if (i >= 0) return { k, i }; }
@@ -163,14 +163,14 @@ export function updateTxn(id, patch) {
     state.months[f.k] = state.months[f.k].filter((x) => x.id !== id);
     (state.months[nk] = state.months[nk] || []).push(t); state.months[nk].sort((a, b) => (a.date < b.date ? -1 : 1));
   }
-  Store.save();
+  Store.save(['txn:' + id]);
 }
 export function deleteTxn(id) {
   const f = findTxn(id); if (!f) return;
   state.months[f.k] = state.months[f.k].filter((x) => x.id !== id);
-  Store.save();
+  Store.save(['txn:' + id]);
 }
-export function setProfile(patch) { state.profile = { ...state.profile, ...patch }; Store.save(); }
+export function setProfile(patch) { state.profile = { ...state.profile, ...patch }; Store.save(Object.keys(patch).map((k) => 'pf:' + k)); }
 export function knownHashes() { return new Set(realTxns().map((t) => t.hash).filter(Boolean)); }
 
 // ---------- periods ----------

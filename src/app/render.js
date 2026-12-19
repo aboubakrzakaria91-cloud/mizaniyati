@@ -9,9 +9,18 @@ import { renderSettings } from './views/settings.js';
 import { renderSheet } from './views/sheet.js';
 import { renderTrack } from './views/track.js';
 import { renderTxns } from './views/txns.js';
+import { SYNC_TEXT } from './views/account.js';
 
 // ---------- rendering ----------
+// Changes that arrive by sync wait while he is typing in a form or has a sheet open, so nothing moves under his finger.
+export function renderSoon() {
+  const a = document.activeElement;
+  if (state.editing || state.modal || (a && a.closest && a.closest('main') && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) { state.renderPending = true; renderHeader(); return; }
+  render();
+}
+
 export function render() {
+  state.renderPending = false;
   resetLearned();
   renderHeader();
   document.querySelectorAll('section[data-tab]').forEach((s) => (s.hidden = s.dataset.tab !== state.tab));
@@ -24,5 +33,6 @@ export function render() {
 export function renderHeader() {
   const hijri = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-' + (state.profile.digits === 'arab' ? 'arab' : 'latn'), { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
   $('#hijri').textContent = hijri;
-  $('#storechip').textContent = state.mode === 'cloud' ? 'محفوظ في حسابك' : state.mode === 'local' ? 'محفوظ على هذا الجهاز' : 'جارِ التحميل…';
+  $('#storechip').textContent = state.sync !== 'off' ? SYNC_TEXT[state.sync] : state.mode === 'local' ? 'محفوظ على هذا الجهاز' : 'جارِ التحميل…';
+  $('#storechip').dataset.sync = state.sync;
 }

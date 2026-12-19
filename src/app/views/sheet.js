@@ -3,11 +3,13 @@ import { LINE, amtCur, debtLeft, lineName, lineOf, periodAt, periodKey, planOf, 
 import { state } from '../state.js';
 import { $, CAT, CUR_AR, INC_CATS, METHODS, esc, fmt, fmtDate, r2, toNum, ymDiff } from '../util.js';
 import { bmSelect, lineSelect, reimbFields } from './common.js';
+import { accountSheet, isAccountSheet } from './account.js';
 
 // ----- tracking forms (shown in the bottom sheet) -----
 export const curSel = (id, v) => `<select id="${id}"><option value="SAR" ${v !== 'EGP' ? 'selected' : ''}>ريال</option><option value="EGP" ${v === 'EGP' ? 'selected' : ''}>جنيه</option></select>`;
 export const fld = (id, label, val, extra) => `<div class="field"><label for="${id}">${label}</label><input id="${id}" type="text" ${extra || ''} value="${esc(val ?? '')}"></div>`;
 export function modalHtml(m) {
+  if (isAccountSheet(m.kind)) return accountSheet(m);
   const pr = state.profile, find = (arr) => (pr[arr] || []).find((x) => x.id === m.id) || {};
   const pkNow = periodKey(periodAt(0));
   const del = (kind) => (m.id ? (m.confirmDel ? `<button class="btn danger" data-act="m-del-yes">تأكيد الحذف</button>` : `<button class="btn ghost" data-act="m-del" style="color:var(--bad)">حذف</button>`) : '');

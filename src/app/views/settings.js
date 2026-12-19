@@ -3,6 +3,7 @@ import { Native, nativeSmsOn } from '../android.js';
 import { planOf, planTotal, rate, realTxns, secIcon, sections, startDay, surplusFor, walletBalance } from '../model.js';
 import { state } from '../state.js';
 import { Device } from '../store.js';
+import { accountCards } from './account.js';
 import { CUR_AR, TYPE_AR, curTxt, esc, fmt, fmtDate, moneyTxt, r2, ymName } from '../util.js';
 
 export function renderSettings(el) {
@@ -10,7 +11,7 @@ export function renderSettings(el) {
   const days = Array.from({ length: 28 }, (_, i) => i + 1);
   const nl = state.newLine;
   const TYPES = Object.keys(TYPE_AR);
-  el.innerHTML = `
+  el.innerHTML = `${accountCards()}
     <div class="card" style="display:grid;gap:12px"><h2 style="margin:0">الشهر والراتب</h2>
       <div class="row2">
         <div class="field"><label for="s-income">الراتب الشهري المخطط (ر.س)</label><input id="s-income" type="text" inputmode="decimal" value="${esc(pr.planIncome)}"></div>

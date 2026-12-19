@@ -3,6 +3,7 @@ import { Native, nativeSmsOn } from '../android.js';
 import { LINE, amtCur, isSample, isSplit, lineName, lineOf, partsOf, periodAt, periodKey, periodLabel, periodOfDate, planOf, reimbNames, secIcon, sections, surplusFor, surplusTarget, walletOf } from '../model.js';
 import { state } from '../state.js';
 import { CAT, CUR_AR, curTxt, dict, esc, fmt, fmtDate, iso, moneyTxt, parseIso } from '../util.js';
+import { inboxBanner, silenceBanner } from './account.js';
 
 export const reimbFields = (pre, on, from, amt, cur) => `<label class="check"><input type="checkbox" id="${pre}-reimb" ${on ? 'checked' : ''}> سيُسترد هذا المبلغ أو جزء منه</label>
       ${on ? `<div class="row2 reimbbox"><div class="field"><label for="${pre}-rfrom">من؟</label><input id="${pre}-rfrom" type="text" dir="auto" list="${pre}-rnames" value="${esc(from || '')}" placeholder="الشركة، صديق…"><datalist id="${pre}-rnames">${reimbNames().map((n) => `<option value="${esc(n)}"></option>`).join('')}</datalist></div>
@@ -20,6 +21,7 @@ export function periodBar() {
 
 export function banners() {
   let h = '';
+  h += inboxBanner() + silenceBanner();
   if (state.storageFull) h += `<div class="banner bad"><span><b>آخر تعديلاتك لم تُحفظ على هذا الجهاز</b> لأن مساحة التخزين ممتلئة. احفظ نسخة احتياطية من «المزيد» الآن.</span><button class="btn" data-go="settings" style="padding:8px 14px">المزيد</button></div>`;
   if (state.migrated) h += `<div class="banner sample"><span><b>تم الانتقال للإصدار الجديد.</b> نُقلت كل عملياتك، ونسخة الإصدار القديم باقية على جهازك كما هي.</span><button class="btn ghost" data-act="dismiss-migrated" style="padding:6px 12px">تمام</button></div>`;
   if (isSample()) h += `<div class="banner sample"><span><b>هذه بيانات توضيحية</b>. ستختفي عند إضافة أول عملية لك.</span><button class="btn" data-go="add" style="padding:8px 14px">أضف أول عملية</button></div>`;

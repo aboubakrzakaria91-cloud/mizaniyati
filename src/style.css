@@ -137,7 +137,7 @@ section[data-tab][hidden], [hidden] { display: none !important; }
 .seg[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .field { display: grid; gap: 4px; min-width: 0; }
 .field label, .lbl { font-size: 13px; color: var(--ink-2); }
-input[type=text], input[type=search], input[type=number], input[type=datetime-local], select, textarea {
+input[type=text], input[type=search], input[type=number], input[type=password], input[type=month], input[type=datetime-local], select, textarea {
   width: 100%; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 10px 12px; font-size: 16px; min-width: 0;
 }
 textarea { resize: vertical; min-height: 150px; line-height: 1.7; }
@@ -332,3 +332,28 @@ details.dist summary::-webkit-details-marker { display: none; }
 
 /* «تحديث جديد متاح» */
 #update { margin-bottom: 12px; }
+
+/* PIN lock: covers the app; the app is hidden underneath and blurred while in the background */
+body.locked .wrap, body.locked nav.tabs { visibility: hidden; }
+body.veiled .wrap, body.veiled nav.tabs { filter: blur(18px); }
+#lock .lock { position: fixed; inset: 0; z-index: 50; background: var(--bg); display: grid; place-items: center; padding: calc(24px + env(safe-area-inset-top, 0px)) 16px calc(24px + env(safe-area-inset-bottom, 0px)); overflow-y: auto; }
+.lock-in { width: min(320px, 100%); display: grid; justify-items: center; gap: 14px; text-align: center; }
+.lock-in.wide { width: min(420px, 100%); justify-items: stretch; text-align: start; }
+.lock-mark { width: 56px; height: 56px; font-size: 26px; border-radius: 16px; }
+.lock-in h2 { margin: 0; font-family: var(--f-display); font-size: 22px; font-weight: 600; }
+.lock-msg { margin: 0; color: var(--ink-2); min-height: 1.6em; }
+.lock-msg.err { color: var(--bad); }
+.dots { display: flex; gap: 14px; justify-content: center; min-height: 16px; }
+.dots i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--ink-2); }
+.dots i.on { background: var(--ink); border-color: var(--ink); }
+.keypad { display: grid; grid-template-columns: repeat(3, 72px); gap: 14px; justify-content: center; margin-top: 6px; }
+.keypad button { width: 72px; height: 72px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); font-family: var(--f-display); font-size: 26px; color: var(--ink); }
+.keypad button:active { background: var(--accent-soft); }
+.keypad button:disabled { opacity: .4; }
+.lock-forgot { background: none; border: 0; color: var(--accent); font-size: 14px; padding: 10px; }
+
+/* account: codes shown once, setup steps */
+.bigcode { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 22px; letter-spacing: 2px; text-align: center; background: var(--surface-2); border: 1px dashed var(--line); border-radius: 12px; padding: 14px; user-select: all; -webkit-user-select: all; overflow-wrap: anywhere; }
+.bigcode.small-code { font-size: 15px; letter-spacing: 0; }
+.steps ul { padding-inline-start: 18px; margin: 4px 0; }
+.chip-store[data-sync="offline"], .chip-store[data-sync="error"], .chip-store[data-sync="signed_out"] { color: var(--warn); }

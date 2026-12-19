@@ -1,7 +1,7 @@
 // What taps, typing and form changes do: one delegated listener per event type.
 import { Native, syncSms } from './android.js';
 import { LINE, addTxns, allTxns, amtCur, commitments, deleteTxn, expand, fromSar, inPeriod, isSplit, knownHashes, lineName, lineOf, periodAt, periodKey, periodOfDate, planOf, rate, realTxns, reimbOf, resetSamples, setProfile, toSar, totals, updateTxn, walletById, walletOf } from './model.js';
-import { render } from './render.js';
+import { render, renderSoon } from './render.js';
 import { state } from './state.js';
 import { Store } from './store.js';
 import { $, CAT, CUR_AR, fmt, iso, moneyTxt, monthKey, r2, toNum, toast, uid, ymDiff } from './util.js';
@@ -9,11 +9,13 @@ import { SMS_EXAMPLE, convLine, lineBox, newDraft, readDraft, suggestLine } from
 import { readEditForm, readSplits, renderSheet } from './views/sheet.js';
 import { categorize, normalizeMerchant, parseSms, splitMessages } from '../core/parser.js';
 import { readBackup } from '../core/backup.js';
+import { accountAction, accountOpened, accountSave, isAccountSheet, lockAfterChanged, refreshLink, refreshServer } from './views/account.js';
 import { smsToTxn } from '../core/txn.js';
 
 export const val = (id) => ($('#' + id) ? $('#' + id).value.trim() : '');
 export const num = (id) => toNum(val(id));
 export function saveModal() {
+  if (isAccountSheet(state.modal.kind)) { accountSave(state.modal, render, closeSheet); return; }
   const m = state.modal, pr = state.profile, now = iso(new Date());
   const upd = (arr, id, patch) => pr[arr].map((x) => (x.id === id ? { ...x, ...patch } : x));
   if (m.kind === 'debt-new' || m.kind === 'debt-edit') {
@@ -200,9 +202,10 @@ export function applyBackup(b) {
     for (const t of add) { const k = monthKey(t.date); if (!touched.has(k)) { months[k] = (months[k] || []).slice(); touched.add(k); } months[k].push(t); }
     touched.forEach((k) => months[k].sort((a, c) => (a.date < c.date ? -1 : 1)));
     // A v2 backup carries the plan and wallets; a v1 backup only adds its transactions.
+    const pfKeys = b.profile ? [...new Set([...Object.keys(state.profile), ...Object.keys(b.profile)])].map((k) => 'pf:' + k) : [];
     if (b.profile) state.profile = b.profile;
     state.months = months;
-    Store.save();
+    Store.save([...add.map((t) => 'txn:' + t.id), ...pfKeys]);
     return add.length;
   } catch (e) {
     state.profile = before.profile; state.months = before.months;
@@ -210,8 +213,9 @@ export function applyBackup(b) {
   }
 }
 export function clearAll() {
+  const gone = realTxns().map((t) => 'txn:' + t.id);
   state.months = {};
-  Store.save();
+  Store.save(gone);
   state.confirmClear = false; toast('تم حذف كل العمليات'); render();
 }
 export function updateLine(k, patch) {
@@ -232,6 +236,12 @@ export function addLine() {
   toast('تمت إضافة «' + n + '»'); render();
 }
 
+export function closeSheet() {
+  state.editing = null; state.modal = null;
+  renderSheet();
+  if (state.renderPending) render();
+}
+
 export function goFilter(line) {
   state.tab = 'txns'; state.txFilter = { q: '', type: '', line, wallet: '' }; render(); window.scrollTo(0, 0);
 }
@@ -240,13 +250,18 @@ document.addEventListener('click', (ev) => {
   const t = ev.target.closest('[data-splitplan],[data-splitdel],[data-modal],[data-paid],[data-go],[data-act],[data-edit],[data-ftype],[data-addmode],[data-dtype],[data-dcur],[data-dsec],[data-dline],[data-dinc],[data-dwallet],[data-ddate],[data-quick],[data-digits],[data-etype],[data-filter-line],[data-delwallet],[data-askdel],[data-delline]');
   if (!t) return;
   const d = t.dataset;
-  if (d.modal) { state.modal = { kind: d.modal, id: d.id, dir: d.dir }; renderSheet(); return; }
+  if (d.modal) { state.modal = { kind: d.modal, id: d.id, dir: d.dir }; renderSheet(); accountOpened(state.modal, renderSheet); return; }
   if (d.paid) {
     const p = periodAt(state.offset), pk = periodKey(p), it = commitments(p).find((x) => x.id === d.paid);
     const paid = { ...(state.profile.paid || {}) }; paid[pk] = { ...(paid[pk] || {}), [d.paid]: !(it && it.paid) };
     setProfile({ paid }); render(); return;
   }
-  if (d.go) { if (state.tab === 'add') readDraft(); state.tab = d.go; state.editing = null; render(); window.scrollTo(0, 0); return; }
+  if (d.go) {
+    if (state.tab === 'add') readDraft();
+    state.tab = d.go; state.editing = null; render(); window.scrollTo(0, 0);
+    if (d.go === 'settings') Promise.all([refreshServer(), refreshLink()]).then(() => { if (state.tab === 'settings') renderSoon(); });
+    return;
+  }
   if (d.quick) { state.draft = newDraft(d.quick === 'egp' ? 'egp' : d.quick); state.addMode = 'manual'; state.tab = 'add'; render(); window.scrollTo(0, 0); setTimeout(() => { const a = $('#d-amount'); if (a) a.focus(); }, 50); return; }
   if (d.filterLine !== undefined) { goFilter(d.filterLine); return; }
   if (d.edit) { const tx = allTxns().find((x) => x.id === d.edit); if (tx) { state.editing = { t: { ...tx, cur: tx.cur || 'SAR', orig: tx.orig ?? tx.amount, splits: tx.splits ? tx.splits.map((x) => ({ ...x })) : undefined }, split: isSplit(tx) }; renderSheet(); } return; }
@@ -290,6 +305,7 @@ document.addEventListener('click', (ev) => {
       : d.etype === 'income' ? (CAT[e.t.cat] && CAT[e.t.cat].kind === 'income' ? e.t.cat : 'income_other') : (CAT[e.t.cat] && CAT[e.t.cat].kind === 'expense' ? e.t.cat : 'other');
     renderSheet(); return;
   }
+  if (d.act && accountAction(d.act, t, render)) return;
   switch (d.act) {
     case 'prev': state.offset--; render(); break;
     case 'next': if (state.offset < 3) { state.offset++; render(); } break;
@@ -300,7 +316,7 @@ document.addEventListener('click', (ev) => {
     case 'clear-sms': $('#sms-in').value = ''; state.parsed = []; render(); break;
     case 'save-parsed': saveParsed(); break;
     case 'save-draft': saveDraft(); break;
-    case 'close-sheet': if (ev.target === t) { state.editing = null; state.modal = null; renderSheet(); } break;
+    case 'close-sheet': if (ev.target === t) closeSheet(); break;
     case 'm-save': saveModal(); break;
     case 'm-del': state.modal.confirmDel = true; renderSheet(); break;
     case 'm-del-yes': deleteModalItem(); break;
@@ -389,6 +405,7 @@ document.addEventListener('change', (ev) => {
   if (el.id === 's-surplus') { setProfile({ surplus: Math.max(0, toNum(el.value) || 0) }); toast('تم الحفظ'); return; }
   if (el.id === 's-sdebt') { setProfile({ surplusDebt: el.value }); toast('تم الحفظ'); return; }
   if (el.id === 's-mesec') { setProfile({ meSec: el.value }); toast('تم الحفظ'); return; }
+  if (el.id === 's-lock') { lockAfterChanged(el.value); render(); return; }
   if (el.id === 's-early') { setProfile({ earlySalary: el.value === 'on' }); toast('تم الحفظ'); return; }
   if (el.id === 's-start') { setProfile({ startDay: +el.value }); state.offset = 0; resetSamples(); toast('تم تحديث بداية الشهر'); return; }
   if (el.dataset.wallet !== undefined) {
@@ -410,5 +427,7 @@ document.addEventListener('change', (ev) => {
   }
 });
 document.addEventListener('toggle', (ev) => { const d = ev.target; if (d.dataset && d.dataset.set) state.openSet = d.open ? d.dataset.set : state.openSet === d.dataset.set ? null : state.openSet; }, true);
-document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && (state.editing || state.modal)) { state.editing = null; state.modal = null; renderSheet(); } });
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && (state.editing || state.modal)) closeSheet(); });
+// A sync that arrived while a field had focus is shown once he leaves it.
+document.addEventListener('focusout', () => setTimeout(() => { if (state.renderPending && !state.editing && !state.modal) render(); }, 0));
 let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (state.tab === 'reports') render(); }, 150); });

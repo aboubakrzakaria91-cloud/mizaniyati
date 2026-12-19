@@ -45,7 +45,9 @@ export async function ingest(req, db) {
   await db.query('UPDATE secret SET last_used_at = now(), uses = uses + 1 WHERE id = $1', [link.id]);
 
   const msg = typeof body.text === 'string' ? body.text : '';
-  if (!msg.trim() || msg.length > 4000) throw new HttpError(400, 'empty', 'لا توجد رسالة');
+  // Run by hand (or «تجربة الرابط» in the app) there is no message: the answer confirms the link works.
+  if (!msg.trim()) return text(200, 'الرابط يعمل ✓ — ستصل رسائل البنك إلى ميزانيتي');
+  if (msg.length > 4000) throw new HttpError(413, 'too_large', 'الرسالة أطول من المسموح');
   const sender = typeof body.sender === 'string' ? body.sender.trim().slice(0, 80) : '';
 
   // His own rules (e.g. the SATCO transfer is salary) and when his month starts.

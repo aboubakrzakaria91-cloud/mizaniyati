@@ -34,7 +34,10 @@ async function newRecovery(db) {
   await db.query("INSERT INTO secret (id, kind, hash) VALUES ($1, 'recovery', $2)", [newId('s'), codeHash(code)]);
   return code;
 }
-const signedIn = (dev, extra) => json(200, { device: { id: dev.id, name: dev.name }, ...extra }, { 'set-cookie': sessionCookie(dev.token) });
+async function signedIn(db, dev, extra) {
+  const [u] = await db.query('SELECT pin_changed_at FROM app_user WHERE id = 1');
+  return json(200, { device: { id: dev.id, name: dev.name }, pinChangedAt: iso(u && u.pin_changed_at), ...extra }, { 'set-cookie': sessionCookie(dev.token) });
+}
 
 // This request's device, from its session cookie. The session slides: using the app keeps it alive.
 export async function currentDevice(db, req, ctx) {
@@ -98,7 +101,7 @@ export async function setup(req, db) {
     await db.query('INSERT INTO app_user (id, pin_hash) VALUES (1, $1)', [pinHash]);
     return { dev: await newDevice(db, b.name), recovery: await newRecovery(db) };
   });
-  return signedIn(out.dev, { recovery: out.recovery });
+  return signedIn(db, out.dev, { recovery: out.recovery });
 }
 
 export async function join(req, db) {
@@ -120,7 +123,7 @@ export async function join(req, db) {
     if (!used.length) throw new HttpError(403, 'bad_code', 'رمز إضافة الجهاز استُخدم من قبل');
     return newDevice(db, b.name);
   });
-  return signedIn(dev);
+  return signedIn(db, dev);
 }
 
 export async function recover(req, db) {
@@ -139,7 +142,7 @@ export async function recover(req, db) {
     // The code just used is replaced by a new one.
     return { dev: await newDevice(db, b.name), recovery: await newRecovery(db) };
   });
-  return signedIn(out.dev, { recovery: out.recovery });
+  return signedIn(db, out.dev, { recovery: out.recovery });
 }
 
 // The lock screen asks here when the PIN typed does not match the phone's copy (e.g. changed on another device).

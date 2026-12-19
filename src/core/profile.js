@@ -9,7 +9,7 @@ export const DEFAULT_WALLETS = [
 
 export function defaultProfile() {
   return {
-    v: 2, startDay: 1, digits: 'latn', earlySalary: true, rules: {}, lineRules: {},
+    v: 3, startDay: 1, digits: 'latn', earlySalary: true, rules: {}, lineRules: {},
     rates: { EGP: PLAN_EGP_RATE }, planIncome: PLAN_INCOME,
     lines: PLAN_LINES.map((l) => ({ ...l })), wallets: DEFAULT_WALLETS.map((w) => ({ ...w })),
     debts: [], jams: [], bills: [], goals: [], paid: {}, dist: {}, surplus: 0, surplusDebt: '', meSec: 'شخصي',

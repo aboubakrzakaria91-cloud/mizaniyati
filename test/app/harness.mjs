@@ -18,7 +18,7 @@ function seededRandom(seed) {
   };
 }
 
-export async function openApp(data, { now = FIXED_NOW, url = 'https://mizaniyati.test/', before } = {}) {
+export async function openApp(data, { now = FIXED_NOW, url = 'https://mizaniyati.test/', before, seed = 42 } = {}) {
   const errors = [];
   const virtualConsole = new VirtualConsole();
   virtualConsole.on('jsdomError', (e) => errors.push(e.message || String(e)));
@@ -30,13 +30,15 @@ export async function openApp(data, { now = FIXED_NOW, url = 'https://mizaniyati
     virtualConsole,
     beforeParse(window) {
       const RealDate = window.Date;
-      const fixed = new RealDate(now).getTime();
+      let fixed = new RealDate(now).getTime();
       class FrozenDate extends RealDate {
         constructor(...args) { super(...(args.length ? args : [fixed])); }
         static now() { return fixed; }
       }
       window.Date = FrozenDate;
-      window.Math.random = seededRandom(42);
+      // Time stands still unless a test moves it on.
+      window.__clock = { advance(ms) { fixed += ms; } };
+      window.Math.random = seededRandom(seed);
       window.scrollTo = () => {};
       window.confirm = () => true;
       window.addEventListener('error', (e) => errors.push(e.message));

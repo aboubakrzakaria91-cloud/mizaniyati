@@ -155,7 +155,7 @@ section[data-tab][hidden], [hidden] { display: none !important; }
 .seg[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .field { display: grid; gap: 4px; min-width: 0; }
 .field label, .lbl { font-size: 13px; color: var(--ink-2); }
-input[type=text], input[type=search], input[type=number], input[type=datetime-local], select, textarea {
+input[type=text], input[type=search], input[type=number], input[type=password], input[type=month], input[type=datetime-local], select, textarea {
   width: 100%; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 10px 12px; font-size: 16px; min-width: 0;
 }
 textarea { resize: vertical; min-height: 150px; line-height: 1.7; }
@@ -350,6 +350,31 @@ details.dist summary::-webkit-details-marker { display: none; }
 
 /* «تحديث جديد متاح» */
 #update { margin-bottom: 12px; }
+
+/* PIN lock: covers the app; the app is hidden underneath and blurred while in the background */
+body.locked .wrap, body.locked nav.tabs { visibility: hidden; }
+body.veiled .wrap, body.veiled nav.tabs { filter: blur(18px); }
+#lock .lock { position: fixed; inset: 0; z-index: 50; background: var(--bg); display: grid; place-items: center; padding: calc(24px + env(safe-area-inset-top, 0px)) 16px calc(24px + env(safe-area-inset-bottom, 0px)); overflow-y: auto; }
+.lock-in { width: min(320px, 100%); display: grid; justify-items: center; gap: 14px; text-align: center; }
+.lock-in.wide { width: min(420px, 100%); justify-items: stretch; text-align: start; }
+.lock-mark { width: 56px; height: 56px; font-size: 26px; border-radius: 16px; }
+.lock-in h2 { margin: 0; font-family: var(--f-display); font-size: 22px; font-weight: 600; }
+.lock-msg { margin: 0; color: var(--ink-2); min-height: 1.6em; }
+.lock-msg.err { color: var(--bad); }
+.dots { display: flex; gap: 14px; justify-content: center; min-height: 16px; }
+.dots i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--ink-2); }
+.dots i.on { background: var(--ink); border-color: var(--ink); }
+.keypad { display: grid; grid-template-columns: repeat(3, 72px); gap: 14px; justify-content: center; margin-top: 6px; }
+.keypad button { width: 72px; height: 72px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); font-family: var(--f-display); font-size: 26px; color: var(--ink); }
+.keypad button:active { background: var(--accent-soft); }
+.keypad button:disabled { opacity: .4; }
+.lock-forgot { background: none; border: 0; color: var(--accent); font-size: 14px; padding: 10px; }
+
+/* account: codes shown once, setup steps */
+.bigcode { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 22px; letter-spacing: 2px; text-align: center; background: var(--surface-2); border: 1px dashed var(--line); border-radius: 12px; padding: 14px; user-select: all; -webkit-user-select: all; overflow-wrap: anywhere; }
+.bigcode.small-code { font-size: 15px; letter-spacing: 0; }
+.steps ul { padding-inline-start: 18px; margin: 4px 0; }
+.chip-store[data-sync="offline"], .chip-store[data-sync="error"], .chip-store[data-sync="signed_out"] { color: var(--warn); }
 </style>
 </head>
 <body>
@@ -398,7 +423,7 @@ details.dist summary::-webkit-details-marker { display: none; }
   ];
   function defaultProfile() {
     return {
-      v: 2,
+      v: 3,
       startDay: 1,
       digits: "latn",
       earlySalary: true,
@@ -439,9 +464,15 @@ details.dist summary::-webkit-details-marker { display: none; }
   var LS_KEY = "mizaniyati.v2";
   var LS_OLD = "mizaniyati.v1";
   var LS_DEVICE = "mizaniyati.device";
+  var LS_SYNC = "mizaniyati.sync";
+  var LS_ASIDE = "mizaniyati.aside";
   var state = {
     profile: defaultProfile(),
     months: {},
+    inbox: [],
+    // bank messages from the iPhone waiting for review («للمراجعة»)
+    sync: "off",
+    // off | syncing | ok | offline | error | signed_out
     mode: "connecting",
     tab: "home",
     offset: 0,
@@ -1015,29 +1046,76 @@ details.dist summary::-webkit-details-marker { display: none; }
   var ymName = (ym2) => fmtDate(new Date(+ym2.slice(0, 4), +ym2.slice(5, 7) - 1, 1), { month: "long", year: "numeric" });
 
   // src/app/store.js
+  var readJson = (key) => {
+    try {
+      return JSON.parse(localStorage.getItem(key) || "null");
+    } catch (e) {
+      return null;
+    }
+  };
+  var writeJson = (key, v) => {
+    try {
+      localStorage.setItem(key, JSON.stringify(v));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  };
   var Device = {
     data: {},
     load() {
-      try {
-        this.data = JSON.parse(localStorage.getItem(LS_DEVICE) || "{}") || {};
-      } catch (e) {
-        this.data = {};
-      }
+      this.data = readJson(LS_DEVICE) || {};
     },
     get(k) {
       return this.data[k];
     },
     set(patch) {
       Object.assign(this.data, patch);
+      for (const k of Object.keys(patch)) if (patch[k] === void 0) delete this.data[k];
+      writeJson(LS_DEVICE, this.data);
+    }
+  };
+  var SyncState = {
+    data: null,
+    // { cursor, base: {key: hash}, dirtyAt: {key: ms}, lastOk }
+    load() {
+      this.data = readJson(LS_SYNC);
+    },
+    save() {
+      if (this.data) writeJson(LS_SYNC, this.data);
+    },
+    start() {
+      this.data = { cursor: null, base: {}, dirtyAt: {}, lastOk: 0 };
+      this.save();
+    },
+    clear() {
+      this.data = null;
       try {
-        localStorage.setItem(LS_DEVICE, JSON.stringify(this.data));
+        localStorage.removeItem(LS_SYNC);
+      } catch (e) {
+      }
+    }
+  };
+  var Aside = {
+    get() {
+      return readJson(LS_ASIDE);
+    },
+    put(v) {
+      return writeJson(LS_ASIDE, v);
+    },
+    clear() {
+      try {
+        localStorage.removeItem(LS_ASIDE);
       } catch (e) {
       }
     }
   };
   var Store = {
+    onSaved: null,
+    // set by sync: a change schedules the next sync
     load() {
       Device.load();
+      SyncState.load();
       let changed = false;
       try {
         let raw = localStorage.getItem(LS_KEY);
@@ -1053,6 +1131,7 @@ details.dist summary::-webkit-details-marker { display: none; }
           const d = JSON.parse(raw);
           state.profile = ensureProfile(d.profile);
           state.months = d.months || {};
+          state.inbox = Array.isArray(d.inbox) ? d.inbox : [];
         }
       } catch (e) {
       }
@@ -1062,16 +1141,24 @@ details.dist summary::-webkit-details-marker { display: none; }
         state.profile = rest;
         changed = true;
       }
-      if (changed) this.save();
+      if (changed) this.save(["pf:smsSince", "pf:smsSyncedAt"]);
     },
-    save() {
+    // touched: the rows this change affected ('txn:<id>', 'pf:<setting>', 'inbox:<id>'), so sync knows what to send
+    // and when it was edited.
+    save(touched) {
+      if (touched && SyncState.data) {
+        const now = Date.now();
+        for (const k of touched) SyncState.data.dirtyAt[k] = now;
+        SyncState.save();
+      }
       try {
-        localStorage.setItem(LS_KEY, JSON.stringify({ profile: state.profile, months: state.months }));
+        localStorage.setItem(LS_KEY, JSON.stringify({ profile: state.profile, months: state.months, inbox: state.inbox }));
         state.storageFull = false;
       } catch (e) {
         if (!state.storageFull) toast("تعذّر الحفظ — مساحة التخزين على هذا الجهاز ممتلئة");
         state.storageFull = true;
       }
+      if (touched && this.onSaved) this.onSaved();
     }
   };
 
@@ -1220,7 +1307,7 @@ details.dist summary::-webkit-details-marker { display: none; }
       touched.add(k);
     }
     touched.forEach((k) => state.months[k].sort((a, b) => a.date < b.date ? -1 : 1));
-    Store.save();
+    Store.save(list.map((t) => "txn:" + t.id));
   }
   function findTxn(id2) {
     for (const [k, arr2] of Object.entries(state.months)) {
@@ -1242,17 +1329,17 @@ details.dist summary::-webkit-details-marker { display: none; }
       (state.months[nk] = state.months[nk] || []).push(t);
       state.months[nk].sort((a, b) => a.date < b.date ? -1 : 1);
     }
-    Store.save();
+    Store.save(["txn:" + id2]);
   }
   function deleteTxn(id2) {
     const f = findTxn(id2);
     if (!f) return;
     state.months[f.k] = state.months[f.k].filter((x) => x.id !== id2);
-    Store.save();
+    Store.save(["txn:" + id2]);
   }
   function setProfile(patch) {
     state.profile = { ...state.profile, ...patch };
-    Store.save();
+    Store.save(Object.keys(patch).map((k) => "pf:" + k));
   }
   function knownHashes() {
     return new Set(realTxns().map((t) => t.hash).filter(Boolean));
@@ -1446,10 +1533,980 @@ details.dist summary::-webkit-details-marker { display: none; }
     return out;
   }
 
+  // src/app/api.js
+  var ApiError = class extends Error {
+    constructor(status, code, message2, data) {
+      super(message2);
+      this.status = status;
+      this.code = code;
+      this.data = data || {};
+    }
+  };
+  async function api(method, path, body) {
+    let res;
+    try {
+      res = await fetch("/api/" + path, {
+        method,
+        headers: body !== void 0 ? { "content-type": "application/json" } : {},
+        body: body !== void 0 ? JSON.stringify(body) : void 0,
+        credentials: "same-origin",
+        cache: "no-store"
+      });
+    } catch (e) {
+      throw new ApiError(0, "offline", "لا يوجد اتصال بالإنترنت");
+    }
+    let data = null;
+    try {
+      data = await res.json();
+    } catch (e) {
+      data = null;
+    }
+    if (!res.ok) throw new ApiError(res.status, data && data.error || "error", data && data.msg || "تعذّر الاتصال بالخادم", data);
+    return data;
+  }
+  function guessDeviceName() {
+    const ua = navigator.userAgent || "";
+    if (/iPhone/.test(ua)) return "آيفون";
+    if (/iPad/.test(ua)) return "آيباد";
+    if (/Android/.test(ua)) return "أندرويد";
+    return "متصفح";
+  }
+
+  // src/core/rows.js
+  function stableStringify(v) {
+    if (v === null || typeof v !== "object") return JSON.stringify(v) ?? "null";
+    if (Array.isArray(v)) return "[" + v.map((x) => x === void 0 ? "null" : stableStringify(x)).join(",") + "]";
+    const keys = Object.keys(v).filter((k) => v[k] !== void 0).sort();
+    return "{" + keys.map((k) => JSON.stringify(k) + ":" + stableStringify(v[k])).join(",") + "}";
+  }
+  function hash53(s) {
+    let h1 = 3735928559, h2 = 1103547991;
+    for (let i = 0; i < s.length; i++) {
+      const c = s.charCodeAt(i);
+      h1 = Math.imul(h1 ^ c, 2654435761);
+      h2 = Math.imul(h2 ^ c, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ h1 >>> 16, 2246822507) ^ Math.imul(h2 ^ h2 >>> 13, 3266489909);
+    h2 = Math.imul(h2 ^ h2 >>> 16, 2246822507) ^ Math.imul(h1 ^ h1 >>> 13, 3266489909);
+    return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+  }
+  var rowHash = (value) => hash53(stableStringify(value));
+  var keyOf = (kind, id2) => kind + ":" + id2;
+  function splitKey(key) {
+    const i = key.indexOf(":");
+    return { kind: key.slice(0, i), id: key.slice(i + 1) };
+  }
+  function rowsOf(data) {
+    const out = /* @__PURE__ */ new Map();
+    for (const [k, v] of Object.entries(data.profile || {})) if (v !== void 0) out.set(keyOf("pf", k), v);
+    for (const list of Object.values(data.months || {})) for (const t of list) out.set(keyOf("txn", t.id), t);
+    for (const it of data.inbox || []) out.set(keyOf("inbox", it.id), it);
+    return out;
+  }
+  var monthOf = (t) => String(t.date || "").slice(0, 7);
+  var byDate = (a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0;
+  function applyRow(data, kind, id2, value) {
+    if (kind === "pf") {
+      if (value === null) {
+        const { [id2]: _gone, ...rest } = data.profile;
+        data.profile = rest;
+      } else data.profile = { ...data.profile, [id2]: value };
+      return;
+    }
+    if (kind === "txn") {
+      for (const [m, list] of Object.entries(data.months)) {
+        if (list.some((t) => t.id === id2)) {
+          const left = list.filter((t) => t.id !== id2);
+          if (left.length) data.months[m] = left;
+          else delete data.months[m];
+        }
+      }
+      if (value) {
+        const m = monthOf(value);
+        data.months[m] = [...data.months[m] || [], value].sort(byDate);
+      }
+      return;
+    }
+    if (kind === "inbox") {
+      const rest = (data.inbox || []).filter((x) => x.id !== id2);
+      data.inbox = value ? [...rest, value] : rest;
+    }
+  }
+
+  // src/app/sync.js
+  var PROTOCOL = 1;
+  var CHUNK = 400;
+  var running = null;
+  var again = false;
+  var timer = null;
+  var lastTry = 0;
+  var onChange = () => {
+  };
+  var onStatus = () => {
+  };
+  var setStatus = (s) => {
+    if (state.sync !== s) {
+      state.sync = s;
+      onStatus(s);
+    }
+  };
+  var wire = (c) => {
+    const { kind, id: id2 } = splitKey(c.key);
+    return c.value === null ? { kind, id: id2, deleted: true, mtime: c.mtime } : { kind, id: id2, data: c.value, mtime: c.mtime };
+  };
+  function pending(st) {
+    const rows = rowsOf(state), out = [], now = Date.now();
+    for (const [key, value] of rows) {
+      const hash = rowHash(value);
+      if (st.base[key] !== hash) out.push({ key, value, hash, mtime: st.dirtyAt[key] || now });
+    }
+    for (const key of Object.keys(st.base)) if (!rows.has(key)) out.push({ key, value: null, hash: null, mtime: st.dirtyAt[key] || now });
+    return out;
+  }
+  function receive(st, rows, sent) {
+    const data = { profile: state.profile, months: state.months, inbox: state.inbox };
+    const index = rowsOf(data);
+    let changed = false;
+    for (const r of rows) {
+      const key = keyOf(r.kind, r.id), theirs = r.deleted ? null : rowHash(r.data);
+      const mine = index.has(key) ? rowHash(index.get(key)) : null;
+      let take;
+      if (sent.has(key)) take = mine === sent.get(key);
+      else if (mine === (st.base[key] ?? null)) take = true;
+      else take = r.mtime > (st.dirtyAt[key] || 0);
+      if (take) {
+        if (mine !== theirs) {
+          applyRow(data, r.kind, r.id, r.deleted ? null : r.data);
+          if (r.deleted) index.delete(key);
+          else index.set(key, r.data);
+          changed = true;
+        }
+        delete st.dirtyAt[key];
+      }
+      if (theirs === null) delete st.base[key];
+      else st.base[key] = theirs;
+    }
+    if (changed) {
+      state.profile = ensureProfile(data.profile);
+      state.months = data.months;
+      state.inbox = data.inbox;
+    }
+    return changed;
+  }
+  async function firstSync(st) {
+    const rows = [];
+    let since = 0, res;
+    do {
+      res = await api("POST", "sync", { v: PROTOCOL, since, fresh: true, changes: [] });
+      rows.push(...res.rows);
+      since = res.cursor;
+    } while (res.more);
+    const live = rows.filter((r) => !r.deleted);
+    st.cursor = since;
+    st.dirtyAt = {};
+    if (!live.length) {
+      st.base = {};
+      SyncState.save();
+      return false;
+    }
+    const own2 = Object.values(state.months).some((l) => l.length) || state.inbox.length;
+    if (own2) Aside.put({ at: (/* @__PURE__ */ new Date()).toISOString(), profile: state.profile, months: state.months, inbox: state.inbox });
+    const data = { profile: {}, months: {}, inbox: [] };
+    for (const r of live) applyRow(data, r.kind, r.id, r.data);
+    state.profile = ensureProfile(data.profile);
+    state.months = data.months;
+    state.inbox = data.inbox;
+    st.base = {};
+    for (const r of live) st.base[keyOf(r.kind, r.id)] = rowHash(r.data);
+    SyncState.save();
+    Store.save();
+    return true;
+  }
+  async function run() {
+    const st = SyncState.data;
+    let changed = false;
+    setStatus("syncing");
+    try {
+      if (st.cursor === null || st.cursor === void 0) changed = await firstSync(st) || changed;
+      for (let round = 0; round < 5; round++) {
+        const todo = pending(st);
+        const chunks = [];
+        for (let i = 0; i < todo.length; i += CHUNK) chunks.push(todo.slice(i, i + CHUNK));
+        if (!chunks.length) chunks.push([]);
+        for (const chunk of chunks) {
+          let send = chunk, res;
+          do {
+            const sent = new Map(send.map((c) => [c.key, c.hash]));
+            res = await api("POST", "sync", { v: PROTOCOL, since: st.cursor, changes: send.map(wire) });
+            changed = receive(st, [...res.rows, ...res.mine], sent) || changed;
+            st.cursor = res.cursor;
+            if (res.pinChangedAt && res.pinChangedAt !== Device.get("serverPinAt")) Device.set({ serverPinAt: res.pinChangedAt });
+            SyncState.save();
+            send = [];
+          } while (res.more);
+        }
+        if (!pending(st).length) break;
+      }
+      st.lastOk = Date.now();
+      SyncState.save();
+      if (changed) Store.save();
+      setStatus("ok");
+    } catch (e) {
+      if (e.status === 401) {
+        Device.set({ account: void 0 });
+        SyncState.clear();
+        setStatus("signed_out");
+      } else setStatus(e.code === "offline" ? "offline" : "error");
+      if (e.status !== 401 && e.code !== "offline") state.syncError = e.message;
+    }
+    return changed;
+  }
+  var Sync = {
+    enrolled: () => !!(Device.get("account") && SyncState.data),
+    init(hooks) {
+      onChange = hooks.changed || onChange;
+      onStatus = hooks.status || onStatus;
+      Store.onSaved = () => this.soon();
+      state.sync = this.enrolled() ? "ok" : "off";
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible" && Date.now() - lastTry > 1e4) this.now();
+      });
+      window.addEventListener("online", () => this.now());
+      setInterval(() => {
+        if (document.visibilityState === "visible") this.now();
+      }, 6e4);
+    },
+    // Right after signing in on this phone.
+    begin() {
+      SyncState.start();
+      state.sync = "ok";
+      return this.now();
+    },
+    soon(ms) {
+      if (!this.enrolled()) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => this.now(), ms ?? 1500);
+    },
+    now() {
+      if (!this.enrolled() || state.locked) return Promise.resolve(false);
+      if (running) {
+        again = true;
+        return running;
+      }
+      lastTry = Date.now();
+      clearTimeout(timer);
+      running = run().then((changed) => {
+        running = null;
+        if (changed) onChange();
+        if (again) {
+          again = false;
+          this.soon(300);
+        }
+        return changed;
+      });
+      return running;
+    }
+  };
+
+  // src/app/lock.js
+  var ITER = 15e4;
+  var enc = (s) => new TextEncoder().encode(s);
+  var b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+  var unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  var digitsOf = (s) => String(s || "").replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632));
+  async function derive(pin, salt, iterations) {
+    const key = await crypto.subtle.importKey("raw", enc(pin), "PBKDF2", false, ["deriveBits"]);
+    return b64(await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations, hash: "SHA-256" }, key, 256));
+  }
+  async function rememberPin(pin, changedAt) {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    Device.set({ pin: { salt: b64(salt), hash: await derive(pin, salt, ITER), iter: ITER, len: pin.length, changedAt: changedAt || null }, lockFails: 0, lockUntil: 0 });
+  }
+  async function matchesHere(pin) {
+    const p = Device.get("pin");
+    return !!p && await derive(pin, unb64(p.salt), p.iter) === p.hash;
+  }
+  var entry = "";
+  var message = "";
+  var busy = false;
+  var hiddenAt = 0;
+  var onUnlock = () => {
+  };
+  var forgot = null;
+  var Lock = {
+    enabled: () => !!Device.get("pin") && (Device.get("lockAfter") ?? 5) >= 0,
+    init(unlocked2) {
+      onUnlock = unlocked2;
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden") {
+          hiddenAt = Date.now();
+          document.body.classList.add("veiled");
+          return;
+        }
+        document.body.classList.remove("veiled");
+        const after = Device.get("lockAfter") ?? 5;
+        if (this.enabled() && !state.locked && hiddenAt && Date.now() - hiddenAt >= after * 6e4) this.show();
+      });
+      document.addEventListener("keydown", (ev) => {
+        if (!state.locked || forgot) return;
+        if (/^[0-9٠-٩]$/.test(ev.key)) {
+          press(digitsOf(ev.key));
+          ev.preventDefault();
+        } else if (ev.key === "Backspace") {
+          press("del");
+          ev.preventDefault();
+        }
+      });
+      $("#lock").addEventListener("click", onClick);
+      if (this.enabled()) this.show();
+    },
+    show() {
+      state.locked = true;
+      entry = "";
+      message = "";
+      forgot = null;
+      document.body.classList.add("locked");
+      draw();
+    },
+    hide() {
+      state.locked = false;
+      entry = "";
+      forgot = null;
+      document.body.classList.remove("locked");
+      const el = $("#lock");
+      el.hidden = true;
+      el.innerHTML = "";
+      onUnlock();
+    }
+  };
+  function waitLeft() {
+    const until = Device.get("lockUntil") || 0;
+    return until > Date.now() ? Math.ceil((until - Date.now()) / 6e4) : 0;
+  }
+  function draw() {
+    const el = $("#lock");
+    el.hidden = false;
+    if (forgot) {
+      el.innerHTML = forgotHtml();
+      return;
+    }
+    const len = (Device.get("pin") || {}).len || 4, wait = waitLeft();
+    el.innerHTML = `<div class="lock" role="dialog" aria-modal="true" aria-labelledby="lock-t">
+    <div class="lock-in">
+      <div class="brand-mark lock-mark" aria-hidden="true">م</div>
+      <h2 id="lock-t">ميزانيتي</h2>
+      <p class="lock-msg ${message ? "err" : ""}" role="status">${esc(wait ? "محاولات خاطئة كثيرة — حاول بعد " + wait + " دقيقة" : message || (busy ? "جارِ التحقق…" : "أدخل الرمز السري"))}</p>
+      <div class="dots" aria-hidden="true">${Array.from({ length: len }, (_, i) => `<i class="${i < entry.length ? "on" : ""}"></i>`).join("")}</div>
+      <div class="keypad" dir="ltr">${["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "del"].map((k) => k === "" ? "<span></span>" : `<button type="button" data-key="${k}" ${wait || busy ? "disabled" : ""} aria-label="${k === "del" ? "حذف" : k}">${k === "del" ? "⌫" : k}</button>`).join("")}</div>
+      <button type="button" class="link lock-forgot" data-lockact="forgot">نسيت الرمز؟</button>
+    </div></div>`;
+  }
+  function forgotHtml() {
+    const f = forgot;
+    if (f.done) {
+      return `<div class="lock"><div class="lock-in wide">
+      <h2>تم تعيين الرمز الجديد</h2>
+      <p class="small">رمز الاسترداد الجديد — احفظه الآن في مكان آمن، فالقديم لم يعد يعمل:</p>
+      <div class="bigcode" dir="ltr">${esc(f.done)}</div>
+      <button type="button" class="btn block" data-lockact="enter">دخول</button></div></div>`;
+    }
+    return `<div class="lock"><div class="lock-in wide">
+    <h2>نسيت الرمز؟</h2>
+    <p class="small muted">أدخل رمز الاسترداد الذي حفظته عند الإعداد، واختر رمزاً سرياً جديداً. ستخرج الأجهزة الأخرى وتحتاج إلى ربطها من جديد. يلزم اتصال بالإنترنت.</p>
+    <div class="field"><label for="lk-code">رمز الاسترداد</label><input id="lk-code" type="text" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
+    <div class="row2"><div class="field"><label for="lk-pin">رمز سري جديد</label><input id="lk-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8"></div>
+      <div class="field"><label for="lk-pin2">تأكيده</label><input id="lk-pin2" type="password" inputmode="numeric" autocomplete="off" maxlength="8"></div></div>
+    ${f.error ? `<p class="errline">${esc(f.error)}</p>` : ""}
+    <div class="btns"><button type="button" class="btn" data-lockact="recover" ${f.busy ? "disabled" : ""}>${f.busy ? "جارٍ…" : "استرداد"}</button><button type="button" class="btn ghost" data-lockact="back">رجوع</button></div>
+  </div></div>`;
+  }
+  function onClick(ev) {
+    const b = ev.target.closest("[data-key],[data-lockact]");
+    if (!b || b.disabled) return;
+    if (b.dataset.key) {
+      press(b.dataset.key);
+      return;
+    }
+    const act = b.dataset.lockact;
+    if (act === "forgot") {
+      forgot = {};
+      draw();
+    } else if (act === "back") {
+      forgot = null;
+      draw();
+    } else if (act === "enter") Lock.hide();
+    else if (act === "recover") recover();
+  }
+  function paint() {
+    const el = $("#lock");
+    if (forgot || !el.querySelector(".keypad")) {
+      draw();
+      return;
+    }
+    const len = (Device.get("pin") || {}).len || 4, wait = waitLeft();
+    el.querySelector(".dots").innerHTML = Array.from({ length: len }, (_, i) => `<i class="${i < entry.length ? "on" : ""}"></i>`).join("");
+    const msg = el.querySelector(".lock-msg");
+    msg.textContent = wait ? "محاولات خاطئة كثيرة — حاول بعد " + wait + " دقيقة" : message || (busy ? "جارِ التحقق…" : "أدخل الرمز السري");
+    msg.classList.toggle("err", !!(message || wait));
+    el.querySelectorAll(".keypad button").forEach((b) => {
+      b.disabled = !!(wait || busy);
+    });
+  }
+  function press(k) {
+    if (busy || waitLeft()) return;
+    const len = (Device.get("pin") || {}).len || 4;
+    if (k === "del") entry = entry.slice(0, -1);
+    else if (entry.length < len) entry += k;
+    message = "";
+    paint();
+    if (entry.length === len) check(entry);
+  }
+  function copyIsOld() {
+    const p = Device.get("pin") || {}, server = Date.parse(Device.get("serverPinAt") || "");
+    return !!server && (!p.changedAt || server > Date.parse(p.changedAt));
+  }
+  async function check(pin) {
+    busy = true;
+    paint();
+    let ok = await matchesHere(pin).catch(() => false);
+    if (!ok && Device.get("account") && copyIsOld()) {
+      try {
+        const r = await api("POST", "auth/pin", { pin });
+        await rememberPin(pin, r.pinChangedAt);
+        ok = true;
+      } catch (e) {
+        if (e.status === 423 || e.status === 401) message = e.message;
+        if (e.status === 401) Device.set({ account: void 0 });
+      }
+    }
+    busy = false;
+    entry = "";
+    if (ok) {
+      Device.set({ lockFails: 0, lockUntil: 0 });
+      Lock.hide();
+      return;
+    }
+    const fails = (Device.get("lockFails") || 0) + 1;
+    Device.set({ lockFails: fails, lockUntil: fails % 5 === 0 ? Date.now() + (fails === 5 ? 5 : 30) * 6e4 : 0 });
+    if (!message) message = "الرمز غير صحيح";
+    paint();
+  }
+  async function recover() {
+    const code = $("#lk-code").value.trim(), pin = digitsOf($("#lk-pin").value.trim()), pin2 = digitsOf($("#lk-pin2").value.trim());
+    if (!code) {
+      forgot.error = "اكتب رمز الاسترداد";
+      draw();
+      return;
+    }
+    if (!/^\d{4,8}$/.test(pin)) {
+      forgot.error = "الرمز السري من 4 إلى 8 أرقام";
+      draw();
+      return;
+    }
+    if (pin !== pin2) {
+      forgot.error = "الرمزان غير متطابقين";
+      draw();
+      return;
+    }
+    forgot = { busy: true };
+    draw();
+    try {
+      const r = await api("POST", "auth/recover", { code, pin, name: (Device.get("account") || {}).name || guessDeviceName(), signOutOthers: true });
+      Device.set({ account: { id: r.device.id, name: r.device.name, at: Date.now() }, serverPinAt: r.pinChangedAt });
+      await rememberPin(pin, r.pinChangedAt);
+      forgot = { done: r.recovery };
+    } catch (e) {
+      forgot = { error: e.message };
+    }
+    draw();
+  }
+
+  // src/app/views/account.js
+  var APP_URL = () => location.origin;
+  var digits = (s) => String(s || "").replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632)).trim();
+  var val = (id2) => $("#" + id2) ? $("#" + id2).value.trim() : "";
+  var pinField = (id2, label) => `<div class="field"><label for="${id2}">${label}</label><input id="${id2}" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="8"></div>`;
+  var typed = {};
+  var textField = (id2, label, value, extra) => `<div class="field"><label for="${id2}">${label}</label><input id="${id2}" type="text" value="${esc(typed[id2] ?? value ?? "")}" ${extra || ""}></div>`;
+  var codeField = (id2, label) => textField(id2, label, "", 'dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false"');
+  function keepTyped(m) {
+    m.f = m.f || {};
+    for (const id2 of ["a-code", "a-name"]) if ($("#" + id2)) m.f[id2] = $("#" + id2).value;
+  }
+  var when = (ms) => ms ? fmtDate(new Date(ms), { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "—";
+  var copyBtn = (text, label) => `<button type="button" class="btn ghost small-btn" data-act="copy" data-copy="${esc(text)}">${label || "نسخ"}</button>`;
+  var SYNC_TEXT = { off: "على هذا الجهاز فقط", syncing: "يتزامن…", ok: "متزامن ✓", offline: "بانتظار الاتصال", error: "تعذّرت المزامنة", signed_out: "خرج هذا الجهاز" };
+  function pinOk(pin, again2) {
+    if (!/^\d{4,8}$/.test(pin)) return "الرمز السري من 4 إلى 8 أرقام";
+    if (again2 !== void 0 && pin !== again2) return "الرمزان غير متطابقين";
+    return "";
+  }
+  function accountCards() {
+    const acct = Device.get("account"), aside = Aside.get();
+    let h = "";
+    if (!acct) {
+      const ready = state.server ? state.server.ready : null;
+      h += `<div class="card acct"><h2>الحساب والمزامنة</h2>
+      <p class="small muted" style="margin-top:0">بياناتك الآن على هذا الجهاز فقط. اربطه بحسابك لتُحفظ على الخادم، وتتزامن بين جوالاتك، وتصل رسائل البنك من الآيفون تلقائياً.</p>
+      ${state.sync === "signed_out" ? '<p class="warnline">خرج هذا الجهاز من الحساب. بياناته باقية هنا؛ اربطه من جديد لتعود المزامنة.</p>' : ""}
+      <div class="btns">${ready === false ? '<button class="btn" data-modal="acct-setup">إعداد الحساب لأول مرة</button>' : `<button class="btn" data-modal="acct-join">ربط هذا الجهاز</button>${ready === null ? '<button class="btn ghost" data-modal="acct-setup">أول مرة؟ إعداد الحساب</button>' : ""}`}
+        <button class="btn ghost" data-modal="acct-recover">لدي رمز استرداد</button></div></div>`;
+    } else {
+      const st = SyncState.data || {}, lockAfter = Device.get("lockAfter") ?? 5;
+      const opts = [[0, "فوراً"], [1, "بعد دقيقة"], [5, "بعد 5 دقائق"], [15, "بعد 15 دقيقة"], [60, "بعد ساعة"], [-1, "لا تقفل"]];
+      h += `<div class="card acct"><h2>الحساب والمزامنة <span class="pill ${state.sync === "ok" ? "good" : state.sync === "syncing" ? "" : "warn"}">${esc(SYNC_TEXT[state.sync] || "")}</span></h2>
+      <div class="small muted">هذا الجهاز: <b>${esc(acct.name)}</b> · آخر مزامنة: ${esc(when(st.lastOk))}</div>
+      ${state.sync === "error" && state.syncError ? `<p class="warnline">${esc(state.syncError)}</p>` : ""}
+      <div class="btns" style="margin-top:10px"><button class="btn" data-act="sync-now">مزامنة الآن</button><button class="btn ghost" data-modal="acct-devices">الأجهزة</button><button class="btn ghost" data-modal="acct-joincode">إضافة جهاز</button></div>
+      <details class="sec"><summary>الأمان والرمز السري</summary>
+        <div class="field" style="margin-top:8px"><label for="s-lock">قفل التطبيق</label><select id="s-lock">${opts.map(([v, l]) => `<option value="${v}" ${lockAfter === v ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+        <div class="btns" style="margin-top:10px"><button class="btn ghost" data-modal="acct-pin">تغيير الرمز السري</button><button class="btn ghost" data-modal="acct-recovery">رمز استرداد جديد</button><button class="btn ghost" data-modal="acct-logout" style="color:var(--bad)">تسجيل الخروج من هذا الجهاز</button></div>
+      </details></div>`;
+      h += linkCard();
+    }
+    if (aside) {
+      const n = Object.values(aside.months || {}).flat().length;
+      h += `<div class="card"><h2>بيانات محفوظة جانباً</h2>
+      <p class="small" style="margin-top:0">كان على هذا الجهاز ${fmt(n, 0)} ${n === 1 ? "عملية" : "عمليات"} قبل ربطه بحسابك (${esc(when(Date.parse(aside.at)))}). لم تُخلط مع بيانات الحساب.</p>
+      <div class="btns"><button class="btn" data-act="aside-merge">أضف عملياتها إلى حسابي</button><button class="btn ghost" data-act="aside-drop" style="color:var(--bad)">احذفها</button></div></div>`;
+    }
+    return h;
+  }
+  function linkCard() {
+    const link = state.link || {}, imported = realTxns().filter((t) => t.via === "iphone").sort((a, b) => (a.addedAt || a.date) < (b.addedAt || b.date) ? 1 : -1).slice(0, 5);
+    return `<div class="card"><h2>رسائل البنك من الآيفون</h2>
+    ${link.linked ? `<p class="small" style="margin-top:0">✓ الاختصار مربوط. ${link.lastAddedAt ? "آخر رسالة وصلت: " + esc(when(Date.parse(link.lastAddedAt))) : "لم تصل رسائل بعد."}</p>` : '<p class="small muted" style="margin-top:0">مع اختصار في تطبيق «الاختصارات»، تصل رسائل البنك إلى ميزانيتي تلقائياً بمجرد وصولها لجوالك.</p>'}
+    <div class="btns"><button class="btn ${link.linked ? "ghost" : ""}" data-modal="acct-link">${link.linked ? "إعداد الاختصار من جديد" : "ربط رسائل الآيفون"}</button>${link.linked ? '<button class="btn ghost" data-modal="acct-unlink" style="color:var(--bad)">إيقاف الربط</button>' : ""}</div>
+    ${imported.length ? `<details class="sec"><summary>آخر ما وصل من الآيفون</summary>${imported.map((t) => `<div class="rowline"><span>${esc(t.merchant || "—")} <span class="small muted">· ${esc(when(Date.parse(t.addedAt) || null))}</span></span>
+      <span class="btns tight"><b class="num">${fmt(t.amount)}</b><button class="btn ghost small-btn" data-act="imported-del" data-id="${esc(t.id)}" style="color:var(--bad)">حذف</button></span></div>`).join("")}
+      <p class="small muted" style="margin:6px 0 0">وصلت رسالة لم تُرسلها البنوك؟ احذفها من هنا.</p></details>` : ""}
+  </div>`;
+  }
+  function inboxBanner() {
+    const n = state.inbox.length;
+    if (!n) return "";
+    return `<div class="banner warn"><span><b>${fmt(n, 0)} ${n === 1 ? "رسالة" : "رسائل"} للمراجعة</b> وصلت من الآيفون ولم تُحسب بعد.</span><button class="btn" data-modal="inbox" style="padding:8px 14px">مراجعة</button></div>`;
+  }
+  function silenceBanner() {
+    const link = state.link;
+    if (!Device.get("account") || !link || !link.linked) return "";
+    const last = Math.max(Date.parse(link.lastAddedAt) || 0, Date.parse(link.createdAt) || 0);
+    if (!last || Date.now() - last < 3 * 864e5) return "";
+    return `<div class="banner warn"><span><b>لم تصل رسائل من الآيفون منذ 3 أيام.</b> تأكد أن الاختصار ما زال يعمل، أو أضف رسائلك بالنسخ واللصق.</span><button class="btn ghost" data-go="settings" style="padding:6px 12px">المزيد</button></div>`;
+  }
+  var isAccountSheet = (kind) => kind.startsWith("acct-") || kind === "inbox";
+  function accountSheet(m) {
+    typed = m.f || {};
+    const err = m.error ? `<p class="errline">${esc(m.error)}</p>` : "";
+    const name = (Device.get("account") || {}).name || guessDeviceName();
+    let title = "", body = "", button = "تم", secondary = "";
+    switch (m.kind) {
+      case "acct-setup":
+        if (m.recovery) return recoverySaved(m, "تم إعداد الحساب");
+        title = "إعداد الحساب لأول مرة";
+        body = `<p class="small muted" style="margin:0">مرة واحدة فقط، على أول جهاز. اكتب رمز الإعداد، واختر رمزاً سرياً من 4 إلى 8 أرقام تفتح به التطبيق.</p>
+        ${codeField("a-code", "رمز الإعداد")}${textField("a-name", "اسم هذا الجهاز", name)}
+        <div class="row2">${pinField("a-pin", "الرمز السري")}${pinField("a-pin2", "تأكيد الرمز")}</div>`;
+        button = "إعداد";
+        break;
+      case "acct-join":
+        title = "ربط هذا الجهاز بحسابك";
+        body = `<p class="small muted" style="margin:0">من جهازك المرتبط: المزيد ← الحساب والمزامنة ← «إضافة جهاز»، واكتب هنا الرمز الذي يظهر لك (صالح 15 دقيقة).</p>
+        ${codeField("a-code", "رمز إضافة الجهاز")}${textField("a-name", "اسم هذا الجهاز", name)}${pinField("a-pin", "الرمز السري")}`;
+        button = "ربط";
+        break;
+      case "acct-recover":
+        if (m.recovery) return recoverySaved(m, "تم الاسترداد");
+        title = "الاسترداد برمز الاسترداد";
+        body = `<p class="small muted" style="margin:0">لجهاز مفقود أو رمز سري منسي: تختار رمزاً سرياً جديداً، وتخرج كل الأجهزة الأخرى، ويصلك رمز استرداد جديد.</p>
+        ${codeField("a-code", "رمز الاسترداد")}${textField("a-name", "اسم هذا الجهاز", name)}
+        <div class="row2">${pinField("a-pin", "رمز سري جديد")}${pinField("a-pin2", "تأكيد الرمز")}</div>`;
+        button = "استرداد";
+        break;
+      case "acct-devices": {
+        title = "الأجهزة المرتبطة";
+        const list = m.devices;
+        body = !list ? '<p class="small muted">جارِ التحميل…</p>' : list.map((d) => `<div class="rowline"><span><b>${esc(d.name)}</b>${d.current ? ' <span class="pill good">هذا الجهاز</span>' : ""}<span class="small muted" style="display:block">آخر استخدام: ${esc(when(Date.parse(d.lastSeen)))}</span></span>
+          ${d.current ? "" : `<button type="button" class="btn ghost small-btn" data-act="device-revoke" data-id="${esc(d.id)}" style="color:var(--bad)">إخراج</button>`}</div>`).join("") + (list.length > 1 ? pinField("a-pin", "الرمز السري (لإخراج جهاز)") : "");
+        button = "إغلاق";
+        break;
+      }
+      case "acct-joincode":
+        title = "إضافة جهاز";
+        if (m.code) {
+          body = `<p class="small" style="margin:0">على الجهاز الجديد: افتح ميزانيتي ← المزيد ← «ربط هذا الجهاز»، واكتب هذا الرمز ثم رمزك السري.</p>
+          <div class="bigcode" dir="ltr">${esc(m.code)}</div><p class="small muted" style="margin:0">صالح لمدة 15 دقيقة ولمرة واحدة.</p>`;
+        } else {
+          body = `<p class="small muted" style="margin:0">ستحصل على رمز مؤقت تكتبه على الجهاز الجديد.</p>${pinField("a-pin", "الرمز السري")}`;
+          button = "إنشاء رمز";
+        }
+        break;
+      case "acct-pin":
+        title = "تغيير الرمز السري";
+        body = `${pinField("a-pin", "الرمز الحالي")}<div class="row2">${pinField("a-new", "الرمز الجديد")}${pinField("a-new2", "تأكيده")}</div>
+        <p class="small muted" style="margin:0">يتغير على كل أجهزتك.</p>`;
+        button = "تغيير";
+        break;
+      case "acct-recovery":
+        if (m.recovery) return recoverySaved(m, "رمز استرداد جديد");
+        title = "رمز استرداد جديد";
+        body = `<p class="small muted" style="margin:0">يلغي الرمز القديم. احفظ الجديد في مكان آمن خارج الجوال (ورقة، أو حساب بريدك).</p>${pinField("a-pin", "الرمز السري")}`;
+        button = "إنشاء";
+        break;
+      case "acct-logout":
+        title = "تسجيل الخروج من هذا الجهاز";
+        body = '<p class="small" style="margin:0">تتوقف المزامنة على هذا الجهاز ويُلغى قفله. تبقى بياناته عليه، وتبقى نسختها على الخادم وعلى أجهزتك الأخرى.</p>';
+        button = "تسجيل الخروج";
+        break;
+      case "acct-link":
+        title = "ربط رسائل الآيفون";
+        if (m.token) {
+          body = linkGuide(m.token);
+          button = "تم";
+          secondary = `<button type="button" class="btn ghost" data-act="link-test">تجربة الرابط</button>`;
+        } else {
+          body = `<p class="small muted" style="margin:0">ستحصل على مفتاح يضعه اختصار الآيفون مع كل رسالة. المفتاح يضيف رسائل فقط ولا يقرأ شيئاً من بياناتك.${(state.link || {}).linked ? " إنشاء مفتاح جديد يوقف القديم." : ""}</p>${pinField("a-pin", "الرمز السري")}`;
+          button = "إنشاء المفتاح";
+        }
+        break;
+      case "acct-unlink":
+        title = "إيقاف ربط الآيفون";
+        body = `<p class="small" style="margin:0">لن يقبل الخادم رسائل من الاختصار بعد الآن، حتى تنشئ مفتاحاً جديداً.</p>${pinField("a-pin", "الرمز السري")}`;
+        button = "إيقاف";
+        break;
+      case "inbox":
+        title = "رسائل للمراجعة";
+        body = state.inbox.length ? state.inbox.map(inboxItem).join("") : '<p class="empty">لا توجد رسائل للمراجعة</p>';
+        button = "إغلاق";
+        break;
+    }
+    return sheet(title, body + err, button, secondary, m.busy);
+  }
+  function sheet(title, body, button, secondary, busy2) {
+    return `<div class="sheet-bg" data-act="close-sheet"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="m-title">
+    <h3><span id="m-title">${esc(title)}</span><button class="iconbtn" data-act="close-sheet" aria-label="إغلاق">✕</button></h3>
+    ${body}
+    <div class="btns"><button class="btn" data-act="m-save" style="flex:1" ${busy2 ? "disabled" : ""}>${busy2 ? "جارٍ…" : esc(button)}</button>${secondary || ""}</div>
+  </div></div>`;
+  }
+  function recoverySaved(m, title) {
+    return sheet(title, `<p class="small" style="margin:0"><b>رمز الاسترداد</b> — احفظه الآن في مكان آمن خارج الجوال. تحتاجه إن فقدت جوالك أو نسيت الرمز السري، ولن يظهر مرة أخرى.</p>
+    <div class="bigcode" dir="ltr">${esc(m.recovery)}</div>
+    <div class="btns">${copyBtn(m.recovery, "نسخ الرمز")}</div>
+    <label class="check"><input type="checkbox" id="a-saved"> حفظت رمز الاسترداد</label>
+    ${m.error ? `<p class="errline">${esc(m.error)}</p>` : ""}`, "تم", "", false);
+  }
+  function linkGuide(token) {
+    const url = APP_URL() + "/api/ingest";
+    return `<p class="small" style="margin:0"><b>المفتاح</b> (يظهر مرة واحدة — انسخه الآن):</p>
+    <div class="bigcode small-code" dir="ltr">${esc(token)}</div><div class="btns">${copyBtn(token, "نسخ المفتاح")}${copyBtn(url, "نسخ الرابط")}</div>
+    <ol class="steps">
+      <li>احفظ أسماء البنوك كجهات اتصال: افتح رسالة من البنك ← اضغط اسم المرسل (مثل AlRajhiBank) ← «إنشاء جهة اتصال جديدة». كرر ذلك لكل بنك.</li>
+      <li>افتح تطبيق <b>الاختصارات</b> ← «الأتمتة» ← «+» ← <b>«رسالة»</b>.</li>
+      <li>في «المرسل» اختر جهات البنوك التي حفظتها، ثم <b>«تشغيل فوراً»</b>، ثم «التالي».</li>
+      <li>اختر «اختصار فارغ جديد» وأضف إجراء <b>«الحصول على محتويات URL»</b>:
+        <ul><li>الرابط: <span dir="ltr">${esc(url)}</span></li><li>الطريقة: <b>POST</b> · نص الطلب: <b>JSON</b></li>
+        <li>أضف ثلاثة حقول نصية: <span dir="ltr">key</span> = المفتاح، و<span dir="ltr">text</span> = «مُدخل الاختصار» ← المحتوى، و<span dir="ltr">sender</span> = «مُدخل الاختصار» ← المرسل.</li></ul></li>
+      <li>أضف إجراء <b>«إظهار الإشعار»</b> ونصه «محتويات URL»، لتعرف ما أُضيف.</li>
+      <li>إن سألك الآيفون عن السماح بالاتصال بالرابط، اختر «السماح دائماً».</li>
+    </ol>
+    <p class="small muted" style="margin:0">رموز التحقق والعروض ورسائل الأشخاص تُتجاهل، والرسالة المكررة تُحفظ مرة واحدة، وما لا يتضح يصلك «للمراجعة».</p>`;
+  }
+  function inboxItem(it) {
+    const p = it.parsed || {}, foreign = p.currency && p.currency !== "SAR";
+    return `<div class="pcard"><div class="head"><b>${p.type === "income" ? "دخل" : p.type === "internal" ? "بين حساباتي" : "مصروف"}${p.bank ? " · " + esc(p.bank) : ""}</b>
+      <span class="num">${fmt(p.amount || 0)} <small class="muted">${esc(foreign ? p.currency : "ر.س")}</small></span></div>
+    ${foreign ? `<div class="field"><label for="ib-${esc(it.id)}">المبلغ بالريال كما خُصم من حسابك</label><input id="ib-${esc(it.id)}" type="text" inputmode="decimal" placeholder="مثلاً ${esc(String(Math.round((p.amount || 0) * 3.75 * 100) / 100))}"></div>` : ""}
+    ${p.merchant ? `<div class="small">${esc(p.merchant)}</div>` : ""}
+    <div class="raw" dir="auto">${esc(it.raw || "")}</div>
+    <div class="btns"><button type="button" class="btn small-btn" data-act="inbox-add" data-id="${esc(it.id)}">إضافة</button><button type="button" class="btn ghost small-btn" data-act="inbox-drop" data-id="${esc(it.id)}" style="color:var(--bad)">حذف</button></div></div>`;
+  }
+  async function accountSave(m, rerender, close) {
+    keepTyped(m);
+    const run2 = async (fn) => {
+      m.busy = true;
+      m.error = "";
+      rerender();
+      try {
+        await fn();
+      } catch (e) {
+        m.error = e.message || "حدث خطأ";
+      }
+      m.busy = false;
+      rerender();
+    };
+    const signedIn = async (r, pin) => {
+      Device.set({ account: { id: r.device.id, name: r.device.name, at: Date.now() }, serverPinAt: r.pinChangedAt });
+      await rememberPin(pin, r.pinChangedAt);
+      state.server = { ready: true };
+      Sync.begin().then(() => refreshLink());
+    };
+    switch (m.kind) {
+      case "acct-setup":
+      case "acct-recover": {
+        if (m.recovery) {
+          if (!$("#a-saved") || !$("#a-saved").checked) {
+            m.error = "احفظ رمز الاسترداد أولاً، ثم علّم «حفظت رمز الاسترداد»";
+            rerender();
+            return;
+          }
+          close();
+          return;
+        }
+        const code = val("a-code"), name = val("a-name") || guessDeviceName(), pin = digits(val("a-pin")), pin2 = digits(val("a-pin2"));
+        const bad = !code ? "اكتب الرمز" : pinOk(pin, pin2);
+        if (bad) {
+          m.error = bad;
+          rerender();
+          return;
+        }
+        const path = m.kind === "acct-setup" ? "auth/setup" : "auth/recover";
+        await run2(async () => {
+          const r = await api("POST", path, { code, pin, name, signOutOthers: true });
+          await signedIn(r, pin);
+          m.recovery = r.recovery;
+        });
+        return;
+      }
+      case "acct-join": {
+        const code = val("a-code"), name = val("a-name") || guessDeviceName(), pin = digits(val("a-pin"));
+        const bad = !code ? "اكتب رمز إضافة الجهاز" : pinOk(pin);
+        if (bad) {
+          m.error = bad;
+          rerender();
+          return;
+        }
+        await run2(async () => {
+          const r = await api("POST", "auth/join", { code, pin, name });
+          await signedIn(r, pin);
+          close();
+          toast("تم ربط الجهاز — جارٍ تنزيل بياناتك");
+        });
+        return;
+      }
+      case "acct-joincode": {
+        if (m.code) {
+          close();
+          return;
+        }
+        const pin = digits(val("a-pin"));
+        await run2(async () => {
+          m.code = (await api("POST", "admin/join-code", { pin })).code;
+        });
+        return;
+      }
+      case "acct-pin": {
+        const pin = digits(val("a-pin")), n1 = digits(val("a-new")), n2 = digits(val("a-new2"));
+        const bad = pinOk(n1, n2);
+        if (bad) {
+          m.error = bad;
+          rerender();
+          return;
+        }
+        await run2(async () => {
+          const r = await api("POST", "admin/pin", { pin, newPin: n1 });
+          await rememberPin(n1, r.pinChangedAt);
+          close();
+          toast("تم تغيير الرمز السري");
+        });
+        return;
+      }
+      case "acct-recovery": {
+        if (m.recovery) {
+          if (!$("#a-saved") || !$("#a-saved").checked) {
+            m.error = "احفظ رمز الاسترداد أولاً، ثم علّم «حفظت رمز الاسترداد»";
+            rerender();
+            return;
+          }
+          close();
+          return;
+        }
+        const pin = digits(val("a-pin"));
+        await run2(async () => {
+          m.recovery = (await api("POST", "admin/recovery", { pin })).recovery;
+        });
+        return;
+      }
+      case "acct-logout":
+        await run2(async () => {
+          await api("POST", "auth/logout").catch(() => {
+          });
+          Device.set({ account: void 0, pin: void 0, lockFails: 0, lockUntil: 0 });
+          SyncState.clear();
+          state.sync = "off";
+          state.link = null;
+          close();
+          toast("خرج هذا الجهاز — البيانات باقية عليه");
+        });
+        return;
+      case "acct-link": {
+        if (m.token) {
+          close();
+          refreshLink();
+          return;
+        }
+        const pin = digits(val("a-pin"));
+        await run2(async () => {
+          m.token = (await api("POST", "admin/link", { pin })).token;
+          await refreshLink();
+        });
+        return;
+      }
+      case "acct-unlink": {
+        const pin = digits(val("a-pin"));
+        await run2(async () => {
+          await api("POST", "admin/link/revoke", { pin });
+          await refreshLink();
+          close();
+          toast("تم إيقاف ربط الآيفون");
+        });
+        return;
+      }
+      default:
+        close();
+    }
+  }
+  function accountAction(act, el, rerender) {
+    const m = state.modal;
+    switch (act) {
+      case "sync-now":
+        Sync.now().then(() => {
+          rerender();
+          toast(state.sync === "ok" ? "تمت المزامنة" : SYNC_TEXT[state.sync] || "تعذّرت المزامنة");
+        });
+        rerender();
+        return true;
+      case "copy": {
+        const text = el.dataset.copy;
+        (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject(new Error("no clipboard"))).then(() => toast("تم النسخ"), () => toast("تعذّر النسخ — انسخه يدوياً"));
+        return true;
+      }
+      case "device-revoke": {
+        const pin = digits(val("a-pin"));
+        if (!pin) {
+          m.error = "اكتب الرمز السري لإخراج الجهاز";
+          rerender();
+          return true;
+        }
+        m.busy = true;
+        rerender();
+        api("POST", "admin/devices/revoke", { id: el.dataset.id, pin }).then(() => api("GET", "admin/devices")).then((r) => {
+          m.devices = r.devices;
+          m.error = "";
+          toast("تم إخراج الجهاز");
+        }, (e) => {
+          m.error = e.message;
+        }).finally(() => {
+          m.busy = false;
+          rerender();
+        });
+        return true;
+      }
+      case "link-test": {
+        const key = m && m.token;
+        fetch("/api/ingest", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ key, text: "" }) }).then((r) => r.text()).then((t) => toast(t || "الرابط يعمل"), () => toast("لا يوجد اتصال بالإنترنت"));
+        return true;
+      }
+      case "imported-del": {
+        const t = realTxns().find((x) => x.id === el.dataset.id);
+        if (!t || !confirm("حذف «" + (t.merchant || "") + "» " + fmt(t.amount) + " ر.س؟")) return true;
+        deleteTxn(t.id);
+        toast("تم الحذف");
+        rerender();
+        return true;
+      }
+      case "inbox-add":
+        return inboxAdd(el.dataset.id, rerender);
+      case "inbox-drop": {
+        state.inbox = state.inbox.filter((x) => x.id !== el.dataset.id);
+        Store.save(["inbox:" + el.dataset.id]);
+        toast("تم الحذف");
+        rerender();
+        return true;
+      }
+      case "aside-merge": {
+        const aside = Aside.get();
+        const have = new Set(realTxns().map((t) => t.id));
+        const add = Object.values(aside.months || {}).flat().filter((t) => !have.has(t.id));
+        if (add.length) addTxns(add);
+        Aside.clear();
+        toast("أُضيفت " + fmt(add.length, 0) + " عملية إلى حسابك");
+        rerender();
+        return true;
+      }
+      case "aside-drop":
+        if (!confirm("حذف البيانات المحفوظة جانباً نهائياً؟")) return true;
+        Aside.clear();
+        toast("تم الحذف");
+        rerender();
+        return true;
+    }
+    return false;
+  }
+  function inboxAdd(id2, rerender) {
+    const it = state.inbox.find((x) => x.id === id2);
+    if (!it) return true;
+    const p = it.parsed || {};
+    let amount = p.amount;
+    if (p.currency && p.currency !== "SAR") {
+      const typed2 = Number(digits(val("ib-" + id2)).replace(/,/g, ""));
+      if (!(typed2 > 0)) {
+        toast("اكتب المبلغ بالريال كما خُصم من حسابك");
+        return true;
+      }
+      amount = typed2;
+    }
+    const t = smsToTxn({ ...p, amount, currency: "SAR", hash: it.hash, raw: it.raw || "" }, { via: "iphone", addedAt: it.receivedAt, note: p.currency !== "SAR" ? "المبلغ الأصلي " + fmt(p.amount) + " " + p.currency : "" });
+    state.inbox = state.inbox.filter((x) => x.id !== id2);
+    Store.save(["inbox:" + id2]);
+    addTxns([t]);
+    toast("أُضيفت: " + moneyTxt(amount));
+    rerender();
+    return true;
+  }
+  function accountOpened(m, rerender) {
+    if (m.kind === "acct-devices") {
+      api("GET", "admin/devices").then((r) => {
+        m.devices = r.devices;
+      }, (e) => {
+        m.error = e.message;
+        m.devices = [];
+      }).finally(rerender);
+    }
+  }
+  async function refreshServer() {
+    try {
+      const s = await api("GET", "auth/status");
+      state.server = { ready: s.ready };
+      if (Device.get("account") && !s.device) {
+        Device.set({ account: void 0 });
+        SyncState.clear();
+        state.sync = "signed_out";
+      }
+    } catch (e) {
+      state.server = state.server || null;
+    }
+  }
+  async function refreshLink() {
+    if (!Device.get("account")) return;
+    try {
+      state.link = await api("GET", "admin/link");
+      Device.set({ link: state.link });
+    } catch (e) {
+      state.link = state.link || Device.get("link") || null;
+    }
+  }
+  function lockAfterChanged(v) {
+    Device.set({ lockAfter: Number(v) });
+    toast(Number(v) < 0 ? "لن يُقفل التطبيق تلقائياً" : "تم الحفظ");
+    if (!Lock.enabled()) state.locked = false;
+  }
+
   // src/app/views/sheet.js
   var curSel = (id2, v) => `<select id="${id2}"><option value="SAR" ${v !== "EGP" ? "selected" : ""}>ريال</option><option value="EGP" ${v === "EGP" ? "selected" : ""}>جنيه</option></select>`;
-  var fld = (id2, label, val2, extra) => `<div class="field"><label for="${id2}">${label}</label><input id="${id2}" type="text" ${extra || ""} value="${esc(val2 ?? "")}"></div>`;
+  var fld = (id2, label, val3, extra) => `<div class="field"><label for="${id2}">${label}</label><input id="${id2}" type="text" ${extra || ""} value="${esc(val3 ?? "")}"></div>`;
   function modalHtml(m) {
+    if (isAccountSheet(m.kind)) return accountSheet(m);
     const pr = state.profile, find = (arr2) => (pr[arr2] || []).find((x) => x.id === m.id) || {};
     const pkNow = periodKey2(periodAt2(0));
     const del = (kind) => m.id ? m.confirmDel ? `<button class="btn danger" data-act="m-del-yes">تأكيد الحذف</button>` : `<button class="btn ghost" data-act="m-del" style="color:var(--bad)">حذف</button>` : "";
@@ -1823,25 +2880,29 @@ details.dist summary::-webkit-details-marker { display: none; }
   }
 
   // src/app/actions.js
-  var val = (id2) => $("#" + id2) ? $("#" + id2).value.trim() : "";
-  var num2 = (id2) => toNum(val(id2));
+  var val2 = (id2) => $("#" + id2) ? $("#" + id2).value.trim() : "";
+  var num2 = (id2) => toNum(val2(id2));
   function saveModal() {
+    if (isAccountSheet(state.modal.kind)) {
+      accountSave(state.modal, render, closeSheet);
+      return;
+    }
     const m = state.modal, pr = state.profile, now = iso(/* @__PURE__ */ new Date());
     const upd = (arr2, id2, patch) => pr[arr2].map((x) => x.id === id2 ? { ...x, ...patch } : x);
     if (m.kind === "debt-new" || m.kind === "debt-edit") {
-      const name = val("m-name"), amount = num2("m-amount");
+      const name = val2("m-name"), amount = num2("m-amount");
       if (!name || !(amount > 0)) {
         toast("اكتب الاسم والمبلغ");
         return;
       }
-      const patch = { name, cur: val("m-cur"), note: val("m-note"), line: $("#m-line") ? val("m-line") : "" };
+      const patch = { name, cur: val2("m-cur"), note: val2("m-note"), line: $("#m-line") ? val2("m-line") : "" };
       if (m.id) {
         const x = pr.debts.find((d) => d.id === m.id);
         const extra = amount !== (x.orig || x.amount) ? { orig: amount, amount, asof: now, pays: [] } : {};
         setProfile({ debts: upd("debts", m.id, { ...patch, ...extra }) });
       } else setProfile({ debts: [...pr.debts, { id: "d" + uid(), dir: m.dir, amount, orig: amount, asof: now, pays: [], ...patch }] });
     } else if (m.kind === "debt-pay") {
-      const x = pr.debts.find((d) => d.id === m.id), a = num2("m-amount"), w = walletById(val("m-wallet"));
+      const x = pr.debts.find((d) => d.id === m.id), a = num2("m-amount"), w = walletById(val2("m-wallet"));
       if (!(a > 0)) {
         toast("اكتب المبلغ");
         return;
@@ -1863,15 +2924,15 @@ details.dist summary::-webkit-details-marker { display: none; }
       }
       setProfile({ debts: upd("debts", m.id, { amount: a, asof: now }) });
     } else if (m.kind === "jam-new" || m.kind === "jam-edit") {
-      const name = val("m-name"), monthly = num2("m-amount"), turns = parseInt(val("m-turns"), 10), myTurn = parseInt(val("m-my"), 10), start = val("m-start");
+      const name = val2("m-name"), monthly = num2("m-amount"), turns = parseInt(val2("m-turns"), 10), myTurn = parseInt(val2("m-my"), 10), start = val2("m-start");
       if (!name || !(monthly > 0) || !(turns > 0) || !(myTurn > 0) || !/^\d{4}-\d{2}$/.test(start)) {
         toast("أكمل بيانات الجمعية");
         return;
       }
-      const patch = { name, monthly, cur: val("m-cur"), turns, myTurn, start, payout: num2("m-payout") > 0 ? num2("m-payout") : null, askPayout: num2("m-payout") > 0 ? false : !!(m.id && (pr.jams.find((x) => x.id === m.id) || {}).askPayout), line: val("m-line"), received: $("#m-received") ? $("#m-received").checked : false };
+      const patch = { name, monthly, cur: val2("m-cur"), turns, myTurn, start, payout: num2("m-payout") > 0 ? num2("m-payout") : null, askPayout: num2("m-payout") > 0 ? false : !!(m.id && (pr.jams.find((x) => x.id === m.id) || {}).askPayout), line: val2("m-line"), received: $("#m-received") ? $("#m-received").checked : false };
       setProfile({ jams: m.id ? upd("jams", m.id, patch) : [...pr.jams, { id: "j" + uid(), ...patch }] });
     } else if (m.kind === "bill-new" || m.kind === "bill-edit") {
-      const name = val("m-name"), amount = num2("m-amount"), day = Math.min(28, Math.max(1, parseInt(val("m-day"), 10) || 1)), left = parseInt(val("m-left"), 10);
+      const name = val2("m-name"), amount = num2("m-amount"), day = Math.min(28, Math.max(1, parseInt(val2("m-day"), 10) || 1)), left = parseInt(val2("m-left"), 10);
       if (!name || !(amount > 0)) {
         toast("اكتب الاسم والمبلغ");
         return;
@@ -1879,15 +2940,15 @@ details.dist summary::-webkit-details-marker { display: none; }
       const old = m.id ? pr.bills.find((b) => b.id === m.id) : {};
       const pkNow = periodKey2(periodAt2(state.offset));
       const leftPatch = left > 0 ? old.left && old.from ? left !== old.left - ymDiff(old.from, pkNow) ? { left, from: pkNow } : {} : { left, from: pkNow } : { left: void 0, from: void 0 };
-      const patch = { name, amount, cur: val("m-cur"), day, line: val("m-line"), ...leftPatch };
+      const patch = { name, amount, cur: val2("m-cur"), day, line: val2("m-line"), ...leftPatch };
       setProfile({ bills: m.id ? upd("bills", m.id, patch) : [...pr.bills, { id: "b" + uid(), ...patch }] });
     } else if (m.kind === "goal-new" || m.kind === "goal-edit") {
-      const name = val("m-name"), target = num2("m-amount");
+      const name = val2("m-name"), target = num2("m-amount");
       if (!name || !(target > 0)) {
         toast("اكتب الهدف والمبلغ");
         return;
       }
-      const patch = { name, target, cur: val("m-cur"), saved: num2("m-saved") || 0, deadline: val("m-deadline") };
+      const patch = { name, target, cur: val2("m-cur"), saved: num2("m-saved") || 0, deadline: val2("m-deadline") };
       setProfile({ goals: m.id ? upd("goals", m.id, patch) : [...pr.goals, { id: "g" + uid(), ...patch }] });
     } else if (m.kind === "reimb-get") {
       const t = realTxns().find((x) => x.id === m.id), r = reimbOf(t), a = num2("m-amount");
@@ -1910,7 +2971,7 @@ details.dist summary::-webkit-details-marker { display: none; }
         merchant: "استرداد من " + r.from,
         note: "عن: " + (t.merchant || lineName(lineOf(t)) || ""),
         date: now,
-        wallet: val("m-wallet"),
+        wallet: val2("m-wallet"),
         method: "",
         source: "manual",
         reimbOf: t.id
@@ -2124,9 +3185,10 @@ details.dist summary::-webkit-details-marker { display: none; }
         months[k].push(t);
       }
       touched.forEach((k) => months[k].sort((a, c) => a.date < c.date ? -1 : 1));
+      const pfKeys = b.profile ? [.../* @__PURE__ */ new Set([...Object.keys(state.profile), ...Object.keys(b.profile)])].map((k) => "pf:" + k) : [];
       if (b.profile) state.profile = b.profile;
       state.months = months;
-      Store.save();
+      Store.save([...add.map((t) => "txn:" + t.id), ...pfKeys]);
       return add.length;
     } catch (e) {
       state.profile = before.profile;
@@ -2135,8 +3197,9 @@ details.dist summary::-webkit-details-marker { display: none; }
     }
   }
   function clearAll() {
+    const gone = realTxns().map((t) => "txn:" + t.id);
     state.months = {};
-    Store.save();
+    Store.save(gone);
     state.confirmClear = false;
     toast("تم حذف كل العمليات");
     render();
@@ -2167,6 +3230,12 @@ details.dist summary::-webkit-details-marker { display: none; }
     toast("تمت إضافة «" + n + "»");
     render();
   }
+  function closeSheet() {
+    state.editing = null;
+    state.modal = null;
+    renderSheet();
+    if (state.renderPending) render();
+  }
   function goFilter(line) {
     state.tab = "txns";
     state.txFilter = { q: "", type: "", line, wallet: "" };
@@ -2180,6 +3249,7 @@ details.dist summary::-webkit-details-marker { display: none; }
     if (d.modal) {
       state.modal = { kind: d.modal, id: d.id, dir: d.dir };
       renderSheet();
+      accountOpened(state.modal, renderSheet);
       return;
     }
     if (d.paid) {
@@ -2196,6 +3266,9 @@ details.dist summary::-webkit-details-marker { display: none; }
       state.editing = null;
       render();
       window.scrollTo(0, 0);
+      if (d.go === "settings") Promise.all([refreshServer(), refreshLink()]).then(() => {
+        if (state.tab === "settings") renderSoon();
+      });
       return;
     }
     if (d.quick) {
@@ -2342,6 +3415,7 @@ details.dist summary::-webkit-details-marker { display: none; }
       renderSheet();
       return;
     }
+    if (d.act && accountAction(d.act, t, render)) return;
     switch (d.act) {
       case "prev":
         state.offset--;
@@ -2380,11 +3454,7 @@ details.dist summary::-webkit-details-marker { display: none; }
         saveDraft();
         break;
       case "close-sheet":
-        if (ev.target === t) {
-          state.editing = null;
-          state.modal = null;
-          renderSheet();
-        }
+        if (ev.target === t) closeSheet();
         break;
       case "m-save":
         saveModal();
@@ -2636,6 +3706,11 @@ details.dist summary::-webkit-details-marker { display: none; }
       toast("تم الحفظ");
       return;
     }
+    if (el.id === "s-lock") {
+      lockAfterChanged(el.value);
+      render();
+      return;
+    }
     if (el.id === "s-early") {
       setProfile({ earlySalary: el.value === "on" });
       toast("تم الحفظ");
@@ -2690,12 +3765,11 @@ details.dist summary::-webkit-details-marker { display: none; }
     if (d.dataset && d.dataset.set) state.openSet = d.open ? d.dataset.set : state.openSet === d.dataset.set ? null : state.openSet;
   }, true);
   document.addEventListener("keydown", (ev) => {
-    if (ev.key === "Escape" && (state.editing || state.modal)) {
-      state.editing = null;
-      state.modal = null;
-      renderSheet();
-    }
+    if (ev.key === "Escape" && (state.editing || state.modal)) closeSheet();
   });
+  document.addEventListener("focusout", () => setTimeout(() => {
+    if (state.renderPending && !state.editing && !state.modal) render();
+  }, 0));
   var rz;
   window.addEventListener("resize", () => {
     clearTimeout(rz);
@@ -2774,6 +3848,7 @@ details.dist summary::-webkit-details-marker { display: none; }
   }
   function banners() {
     let h = "";
+    h += inboxBanner() + silenceBanner();
     if (state.storageFull) h += `<div class="banner bad"><span><b>آخر تعديلاتك لم تُحفظ على هذا الجهاز</b> لأن مساحة التخزين ممتلئة. احفظ نسخة احتياطية من «المزيد» الآن.</span><button class="btn" data-go="settings" style="padding:8px 14px">المزيد</button></div>`;
     if (state.migrated) h += `<div class="banner sample"><span><b>تم الانتقال للإصدار الجديد.</b> نُقلت كل عملياتك، ونسخة الإصدار القديم باقية على جهازك كما هي.</span><button class="btn ghost" data-act="dismiss-migrated" style="padding:6px 12px">تمام</button></div>`;
     if (isSample()) h += `<div class="banner sample"><span><b>هذه بيانات توضيحية</b>. ستختفي عند إضافة أول عملية لك.</span><button class="btn" data-go="add" style="padding:8px 14px">أضف أول عملية</button></div>`;
@@ -3260,7 +4335,7 @@ details.dist summary::-webkit-details-marker { display: none; }
     const days = Array.from({ length: 28 }, (_, i) => i + 1);
     const nl = state.newLine;
     const TYPES = Object.keys(TYPE_AR);
-    el.innerHTML = `
+    el.innerHTML = `${accountCards()}
     <div class="card" style="display:grid;gap:12px"><h2 style="margin:0">الشهر والراتب</h2>
       <div class="row2">
         <div class="field"><label for="s-income">الراتب الشهري المخطط (ر.س)</label><input id="s-income" type="text" inputmode="decimal" value="${esc(pr.planIncome)}"></div>
@@ -3472,7 +4547,17 @@ details.dist summary::-webkit-details-marker { display: none; }
   }
 
   // src/app/render.js
+  function renderSoon() {
+    const a = document.activeElement;
+    if (state.editing || state.modal || a && a.closest && a.closest("main") && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) {
+      state.renderPending = true;
+      renderHeader();
+      return;
+    }
+    render();
+  }
   function render() {
+    state.renderPending = false;
     resetLearned();
     renderHeader();
     document.querySelectorAll("section[data-tab]").forEach((s) => s.hidden = s.dataset.tab !== state.tab);
@@ -3484,7 +4569,8 @@ details.dist summary::-webkit-details-marker { display: none; }
   function renderHeader() {
     const hijri = new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura-nu-" + (state.profile.digits === "arab" ? "arab" : "latn"), { day: "numeric", month: "long", year: "numeric" }).format(/* @__PURE__ */ new Date());
     $("#hijri").textContent = hijri;
-    $("#storechip").textContent = state.mode === "cloud" ? "محفوظ في حسابك" : state.mode === "local" ? "محفوظ على هذا الجهاز" : "جارِ التحميل…";
+    $("#storechip").textContent = state.sync !== "off" ? SYNC_TEXT[state.sync] : state.mode === "local" ? "محفوظ على هذا الجهاز" : "جارِ التحميل…";
+    $("#storechip").dataset.sync = state.sync;
   }
 
   // src/app/pwa.js
@@ -3536,8 +4622,23 @@ details.dist summary::-webkit-details-marker { display: none; }
   }
   Store.load();
   state.mode = "local";
+  state.link = Device.get("link") || null;
+  Sync.init({
+    changed: renderSoon,
+    status: () => state.tab === "settings" ? renderSoon() : renderHeader()
+  });
+  function unlocked() {
+    if (Device.get("account") && !SyncState.data) Sync.begin();
+    else Sync.now();
+    refreshLink().then(renderSoon);
+  }
   render();
   initPwa();
+  Lock.init(unlocked);
+  if (!state.locked) unlocked();
+  refreshServer().then(() => {
+    if (state.tab === "settings") renderSoon();
+  });
   if (nativeSmsOn()) syncSms();
   if (sharedText) {
     state.tab = "add";
