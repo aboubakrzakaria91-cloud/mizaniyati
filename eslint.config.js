@@ -12,7 +12,7 @@ const rules = {
 };
 
 export default [
-  { ignores: ['dist/', 'build/', 'docs/', 'android/', 'lab/', 'node_modules/', '.claude/', '.data/'] },
+  { ignores: ['dist/', 'build/', 'docs/', 'android/', 'node_modules/', '.claude/', '.data/'] },
   {
     files: ['src/**/*.js'],
     languageOptions: { ecmaVersion: 2023, sourceType: 'module', globals: { ...globals.browser } },
