@@ -86,8 +86,39 @@ export function modalHtml(m) {
     </div></div>`;
 }
 
+// Focus: a sheet that opens takes it (so a screen reader announces it and Tab stays inside), a redraw keeps it on
+// the same field, and closing gives it back to the button that opened the sheet.
+let opener = null;
 export function renderSheet() {
+  const host = $('#sheet'), wasOpen = !host.hidden;
+  const focusedId = wasOpen && host.contains(document.activeElement) ? document.activeElement.id : '';
+  drawSheet(host);
+  if (host.hidden) {
+    if (wasOpen && opener && document.contains(opener)) opener.focus({ preventScroll: true });
+    opener = null;
+    return;
+  }
+  const dialog = host.querySelector('[role="dialog"]');
+  if (dialog) dialog.setAttribute('tabindex', '-1');
+  if (!wasOpen) { opener = document.activeElement; if (dialog) dialog.focus({ preventScroll: true }); }
+  else if (focusedId) {
+    const again = document.getElementById(focusedId);
+    if (again && host.contains(again)) again.focus({ preventScroll: true });
+  }
+}
+
+// Tab and Shift+Tab go round the open sheet instead of leaving it.
+export function trapTab(ev) {
   const host = $('#sheet');
+  if (host.hidden) return;
+  const items = [...host.querySelectorAll('button, input, select, textarea, [href]')].filter((el) => !el.disabled && el.offsetParent !== null);
+  if (!items.length) return;
+  const first = items[0], last = items[items.length - 1], inside = host.contains(document.activeElement);
+  if (ev.shiftKey && (document.activeElement === first || !inside)) { last.focus(); ev.preventDefault(); }
+  else if (!ev.shiftKey && (document.activeElement === last || !inside)) { first.focus(); ev.preventDefault(); }
+}
+
+function drawSheet(host) {
   if (state.modal) { host.hidden = false; host.innerHTML = modalHtml(state.modal); return; }
   const e = state.editing;
   if (!e) { host.hidden = true; host.innerHTML = ''; return; }

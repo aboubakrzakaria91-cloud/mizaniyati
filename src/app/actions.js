@@ -6,7 +6,7 @@ import { state } from './state.js';
 import { Store } from './store.js';
 import { $, CAT, CUR_AR, fmt, iso, moneyTxt, monthKey, r2, toNum, toast, uid, ymDiff } from './util.js';
 import { SMS_EXAMPLE, convLine, lineBox, newDraft, readDraft, suggestLine } from './views/add.js';
-import { readEditForm, readSplits, renderSheet } from './views/sheet.js';
+import { readEditForm, readSplits, renderSheet, trapTab } from './views/sheet.js';
 import { categorize, normalizeMerchant, parseSms, splitMessages } from '../core/parser.js';
 import { readBackup } from '../core/backup.js';
 import { accountAction, accountOpened, accountSave, isAccountSheet, lockAfterChanged, refreshLink, refreshServer } from './views/account.js';
@@ -427,7 +427,10 @@ document.addEventListener('change', (ev) => {
   }
 });
 document.addEventListener('toggle', (ev) => { const d = ev.target; if (d.dataset && d.dataset.set) state.openSet = d.open ? d.dataset.set : state.openSet === d.dataset.set ? null : state.openSet; }, true);
-document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && (state.editing || state.modal)) closeSheet(); });
+document.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Escape' && (state.editing || state.modal)) closeSheet();
+  if (ev.key === 'Tab' && (state.editing || state.modal)) trapTab(ev);
+});
 // A sync that arrived while a field had focus is shown once he leaves it.
 document.addEventListener('focusout', () => setTimeout(() => { if (state.renderPending && !state.editing && !state.modal) render(); }, 0));
 let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (state.tab === 'reports') render(); }, 150); });
