@@ -2445,5 +2445,36 @@ const PLAN_EGP_RATE = 13.5;
 })();
 </script>
 
+<!-- After the move to the new address: this copy is read-only and points to the new app. -->
+<style>
+#moved{position:sticky;top:0;z-index:60;background:#0f6b5c;color:#fff;padding:12px 16px calc(12px);font:15px/1.6 "IBM Plex Sans Arabic",system-ui,sans-serif;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#moved a{background:#fff;color:#0f6b5c;border-radius:10px;padding:10px 14px;font-weight:600;text-decoration:none;white-space:nowrap}
+#moved-note{position:fixed;inset-inline:16px;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:61;background:#0f1f1b;color:#fff;border-radius:12px;padding:12px 14px;font:14px/1.6 "IBM Plex Sans Arabic",system-ui,sans-serif;text-align:center}
+</style>
+<script>
+(function () {
+  var NEW = 'https://mizaniyati-sa.vercel.app/';
+  // Nothing is saved here any more: the data lives in the new app.
+  var setItem = Storage.prototype.setItem;
+  Storage.prototype.setItem = function (k, v) { if (/^mizaniyati\./.test(k)) return; return setItem.call(this, k, v); };
+  var bar = document.createElement('div');
+  bar.id = 'moved';
+  bar.setAttribute('role', 'status');
+  bar.innerHTML = '<span><b>انتقلت ميزانيتي إلى عنوان جديد.</b> هذه النسخة للقراءة فقط، وبياناتها باقية كما هي.</span><a href="' + NEW + '">افتح التطبيق الجديد</a>';
+  document.body.insertBefore(bar, document.body.firstChild);
+  var note;
+  function tell() {
+    if (!note) { note = document.createElement('div'); note.id = 'moved-note'; document.body.appendChild(note); }
+    note.textContent = 'هذه النسخة للقراءة فقط — أضف عملياتك وعدّلها في التطبيق الجديد.';
+    note.hidden = false;
+    clearTimeout(tell.t); tell.t = setTimeout(function () { note.hidden = true; }, 3500);
+  }
+  // Adding, saving and deleting are stopped before the app sees the tap.
+  var BLOCK = '[data-quick],[data-go="add"],[data-act^="save"],[data-act="m-save"],[data-act="del-yes"],[data-act="m-del-yes"],[data-act="clear-yes"],[data-act="add-wallet"],[data-act="add-line"],[data-act="plan-suggest"],[data-act="reimb-undo"],[data-act^="sms-"],[data-paid],[data-delwallet],[data-delline],[data-dist],label[for="restore-file"]';
+  document.addEventListener('click', function (ev) {
+    if (ev.target.closest && ev.target.closest(BLOCK)) { ev.preventDefault(); ev.stopImmediatePropagation(); tell(); }
+  }, true);
+})();
+</script>
 </body>
 </html>
