@@ -9,8 +9,8 @@ android {
         minSdk 24
         // 34 keeps the classic status bar; 35 would force edge-to-edge drawing under it.
         targetSdk 34
-        versionCode 9
-        versionName '3.4'
+        versionCode 10
+        versionName '4.0'
     }
 
     signingConfigs {

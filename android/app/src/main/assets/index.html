@@ -340,6 +340,25 @@ details.dist summary::-webkit-details-marker { display: none; }
 .rgroup .rowline { border-bottom: 0; align-items: center; }
 .linkbtn { background: none; border: 0; color: var(--accent); font: inherit; text-decoration: underline; padding: 0 4px; cursor: pointer; }
 .rdone { margin-top: 8px; } .rdone summary { cursor: pointer; padding: 4px 0; }
+/* simple mode */
+body:not(.simple) .only-simple { display: none; }
+body.simple nav.tabs .in { grid-template-columns: repeat(4, 1fr); }
+body.simple nav.tabs [data-go="reports"], body.simple nav.tabs [data-go="track"] { display: none; }
+.tri { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+.tri .t { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 8px; display: grid; gap: 2px; justify-items: center; text-align: center; color: var(--ink); font: inherit; }
+.tri .k { font-size: 12px; color: var(--muted); }
+.tri b { font-size: 18px; }
+.tri .d { font-size: 11px; }
+.addbig { width: 100%; font-size: 17px; padding: 14px; }
+.quick2 { display: flex; justify-content: center; gap: 18px; margin: 8px 0 14px; }
+.moreopts { border-top: 1px solid var(--line); padding-top: 8px; display: grid; gap: 10px; }
+.moreopts > summary { cursor: pointer; color: var(--muted); font-size: 14px; padding: 4px 0; }
+.moreopts[open] { display: grid; gap: 12px; }
+.morelist { display: grid; gap: 0; padding: 4px 12px; }
+.morerow { display: grid; grid-template-columns: 36px 1fr auto; align-items: center; gap: 10px; padding: 14px 2px; background: none; border: 0; border-bottom: 1px solid var(--line); text-align: start; font: inherit; color: var(--ink); }
+.morerow:last-child { border-bottom: 0; }
+.morerow .ic { font-size: 22px; }
+.morerow b { display: block; }
 </style>
 </head>
 <body>
@@ -356,6 +375,7 @@ details.dist summary::-webkit-details-marker { display: none; }
     <section data-tab="reports" hidden></section>
     <section data-tab="track" hidden></section>
     <section data-tab="settings" hidden></section>
+    <section data-tab="more" hidden></section>
   </main>
 </div>
 <nav class="tabs" aria-label="التنقل">
@@ -365,6 +385,7 @@ details.dist summary::-webkit-details-marker { display: none; }
     <button data-go="add" class="add" aria-label="إضافة عملية"><span class="plus"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>إضافة</button>
     <button data-go="reports"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>الخطة</button>
     <button data-go="track"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>المتابعة</button>
+    <button data-go="more" class="only-simple"><svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg>المزيد</button>
   </div>
 </nav>
 <div id="sheet" hidden></div>
@@ -913,7 +934,10 @@ const PLAN_EGP_RATE = 13.5;
   const planOf = (l, pk) => (onMonth(l, pk || periodKey(periodAt(state.offset))) ? (l.cur === 'EGP' && l.pe != null ? l.pe / rate() : l.p || 0) : 0);
   const planTotal = () => state.profile.lines.reduce((a, l) => a + planOf(l), 0);
   const walletById = (id) => state.profile.wallets.find((w) => w.id === id) || state.profile.wallets[0];
-  const walletOf = (t) => walletById(t.wallet || (t.method === 'نقداً' ? 'cash' : 'bank'));
+  // Credit-card purchases go to the card wallet (its spending adds to the card's debt, not taken from cash).
+  const CARD_RX = /فيزا|ائتمان|credit|visa|master/i;
+  const cardWallet = () => state.profile.wallets.find((w) => w.card);
+  const walletOf = (t) => walletById(t.wallet || (t.method === 'نقداً' ? 'cash' : cardWallet() && CARD_RX.test(t.method || '') && !/مدى|mada/i.test(t.method || '') ? cardWallet().id : 'bank'));
   const inBudget = (t) => walletOf(t).budget !== false;
   const isRefund = (t) => t.type === 'income' && t.cat === 'refund';
 
@@ -1013,6 +1037,8 @@ const PLAN_EGP_RATE = 13.5;
     return { from: r.from || 'الشركة', amt: r.amt, got, left: Math.max(0, r2(r.amt - got)) };
   }
   const reimbNames = () => [...new Set(['الشركة', ...realTxns().map((t) => t.reimb && t.reimb.from).filter(Boolean), ...(state.profile.debts || []).map((x) => x.name.replace(/\s*\(.*\)$/, ''))])];
+  const xferFields = (pre, on, to, from) => `<label class="check"><input type="checkbox" id="${pre}-xfer" ${on ? 'checked' : ''}> تحويل بين حساباتي أو سداد بطاقة (مش مصروف)</label>
+      ${on ? `<div class="field"><label for="${pre}-to">إلى</label><select id="${pre}-to">${state.profile.wallets.filter((w) => w.id !== from).map((w) => `<option value="${esc(w.id)}" ${to === w.id ? 'selected' : ''}>${esc(w.n)}</option>`).join('')}</select></div>` : ''}`;
   const reimbFields = (pre, on, from, amt, cur) => `<label class="check"><input type="checkbox" id="${pre}-reimb" ${on ? 'checked' : ''}> سيُسترد هذا المبلغ أو جزء منه</label>
       ${on ? `<div class="row2 reimbbox"><div class="field"><label for="${pre}-rfrom">من؟</label><input id="${pre}-rfrom" type="text" dir="auto" list="${pre}-rnames" value="${esc(from || '')}" placeholder="الشركة، صديق…"><datalist id="${pre}-rnames">${reimbNames().map((n) => `<option value="${esc(n)}"></option>`).join('')}</datalist></div>
         <div class="field"><label for="${pre}-ramt">المبلغ المسترد (${CUR_AR[cur || 'SAR']})</label><input id="${pre}-ramt" type="text" inputmode="decimal" value="${amt ? esc(amt) : ''}" placeholder="كامل المبلغ"></div></div>` : ''}`;
@@ -1149,6 +1175,7 @@ const PLAN_EGP_RATE = 13.5;
     let income = 0, spent = 0, savings = 0, savingsEgp = 0;
     const byLine = {}, bySec = {}; let unassigned = 0;
     for (const t of expand(list)) {
+      if (t.xfer) continue; // moving money between my own accounts, paying the card, collecting a loan: not income or spending
       const budget = inBudget(t);
       if (t.type === 'income') {
         if (!budget) continue;
@@ -1194,9 +1221,10 @@ const PLAN_EGP_RATE = 13.5;
   function render() {
     hist = null;
     renderHeader();
+    document.body.classList.toggle('simple', isSimple());
     document.querySelectorAll('section[data-tab]').forEach((s) => (s.hidden = s.dataset.tab !== state.tab));
     document.querySelectorAll('nav.tabs button, .top [data-go]').forEach((b) => b.setAttribute('aria-current', b.dataset.go === state.tab ? 'page' : 'false'));
-    const fn = { home: renderHome, txns: renderTxns, add: renderAdd, reports: renderPlan, track: renderTrack, settings: renderSettings }[state.tab];
+    const fn = { home: isSimple() ? renderSimpleHome : renderHome, txns: renderTxns, add: renderAdd, reports: renderPlan, track: renderTrack, settings: renderSettings, more: renderMore }[state.tab];
     fn($('section[data-tab="' + state.tab + '"]'));
     renderSheet();
   }
@@ -1232,9 +1260,9 @@ const PLAN_EGP_RATE = 13.5;
   function txRow(t) {
     const k = lineOf(t), L = LINE()[k], w = walletOf(t);
     if (isSplit(t)) return splitRow(t);
-    const icon = t.type === 'income' ? (CAT[t.cat] || CAT.income_other).icon : L ? secIcon(L.s) : '❔';
-    const title = t.merchant || (L ? L.n : t.type === 'income' ? (CAT[t.cat] || CAT.income_other).name : 'بدون وصف');
-    const sub = [t.type === 'income' ? (CAT[t.cat] || CAT.income_other).name : L ? (t.line === undefined ? '✨ ' : '') + L.s + ' › ' + L.n : '⚠ بدون بند', fmtDate(parseIso(t.date), { hour: 'numeric', minute: '2-digit' }), w.n].filter(Boolean).join(' · ');
+    const icon = t.xfer ? '↔' : t.type === 'income' ? (CAT[t.cat] || CAT.income_other).icon : L ? secIcon(L.s) : '❔';
+    const title = t.merchant || (t.xfer && t.to ? 'تحويل إلى ' + walletById(t.to).n : L ? L.n : t.type === 'income' ? (CAT[t.cat] || CAT.income_other).name : 'بدون وصف');
+    const sub = [t.xfer ? '↔ تحويل' : t.type === 'income' ? (CAT[t.cat] || CAT.income_other).name : L ? (t.line === undefined ? '✨ ' : '') + L.s + ' › ' + L.n : '⚠ بدون بند', fmtDate(parseIso(t.date), { hour: 'numeric', minute: '2-digit' }), w.n].filter(Boolean).join(' · ');
     return `<button class="tx ${w.budget === false ? 'saving' : ''}" data-edit="${esc(t.id)}">
       <span class="ic" aria-hidden="true">${icon}</span>
       <span style="min-width:0"><span class="t1" style="display:block">${esc(title)}</span><span class="t2" style="display:block">${esc(sub)}</span></span>
@@ -1320,6 +1348,59 @@ const PLAN_EGP_RATE = 13.5;
       ${recent.length ? recent.map(txRow).join('') : '<div class="empty">لا توجد عمليات بعد. اضغط ＋ لإضافة أول عملية.</div>'}</div>`;
   }
 
+  // ---------- Simple mode: three numbers, what's due, the last few transactions. Everything else lives under «المزيد». ----------
+  const isSimple = () => state.profile.simple !== false;
+  function position() {
+    const have = state.profile.wallets.filter((w) => !w.card).reduce((a, w) => a + toSar(walletBalance(w), w.cur), 0);
+    const owe = sumSar(debtsOf('owe')), owed = sumSar(debtsOf('owed'));
+    return { have, owe, owed, net: have - owe };
+  }
+  function renderSimpleHome(el) {
+    state.offset = 0;
+    const p = periodAt(0), list = inPeriod(p), tt = totals(list), base = baseIncome(tt);
+    const s = surplusFor(), avail = base - tt.spent - s, el2 = elapsed(p);
+    // What the plan still expects this month (each line's plan not yet spent): the rest is free to spend.
+    const planLeft = state.profile.lines.reduce((a, l) => a + Math.max(0, planOf(l) - (tt.byLine[l.k] || 0)), 0), free = avail - planLeft;
+    const pos = position(), bl = state.profile.baseline;
+    const delta = bl ? pos.net - bl.net : 0;
+    const cm = commitments(p).filter((x) => !x.paid).slice(0, 3);
+    const recent = realTxns().slice().sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 5);
+    const endTxt = fmtDate(new Date(p.end.getTime() - 86400000), { day: 'numeric', month: 'long' });
+    el.innerHTML = `${banners()}
+    <div class="hero">
+      <div class="hero-head"><span class="eyebrow">${avail >= 0 ? 'فاضل من الراتب لحد ' + esc(endTxt) : 'صرفت أكثر من الراتب بـ'}</span>${el2.current && el2.daysLeft ? `<span class="pill ${avail >= 0 ? 'good' : 'bad'}">باقي ${fmt(el2.daysLeft, 0)} يوم</span>` : ''}</div>
+      <div class="big ${avail < 0 ? 'neg' : ''}">${money(Math.abs(avail), 0)}</div>
+      <div class="gauge"><div class="fill ${avail < 0 ? 'bad' : ''}" style="width:${base ? Math.min(100, (tt.spent / Math.max(1, base - s)) * 100).toFixed(1) : 0}%"></div></div>
+      <div class="gauge-legend"><span>صرفت <b class="num">${fmt(tt.spent, 0)}</b>${tt.income ? ' · دخل <b class="num">' + fmt(tt.income, 0) + '</b>' : ''}</span>${el2.current && el2.daysLeft && free > 0 ? `<span>الحر ≈ ${fmt(free / el2.daysLeft, 0)} يومياً</span>` : ''}</div>
+      <div class="surplus-note">📌 لسه مخطط له (التزامات وبنود): <b>${moneyTxt(planLeft, 0)}</b> · <b class="${free < 0 ? 'delta-up' : ''}">${free >= 0 ? 'حر تصرفه ' + moneyTxt(free, 0) : 'الخطة أكبر من الدخل بـ ' + moneyTxt(-free, 0)}</b></div>
+      ${s ? `<div class="surplus-note">🎯 ${moneyTxt(s, 0)} متجنّبة ${surplusTarget() ? 'لـ«' + esc(surplusTarget().name) + '»' : 'للادخار'} ومش محسوبة في المتاح</div>` : ''}
+    </div>
+    <div class="tri">
+      <button class="t" data-go="track"><span class="k">معايا</span><b class="num">${fmt(pos.have, 0)}</b></button>
+      <button class="t" data-go="track"><span class="k">عليّ</span><b class="num" style="color:var(--bad)">${fmt(pos.owe, 0)}</b></button>
+      <button class="t" data-go="track"><span class="k">الصافي</span><b class="num" style="color:${pos.net >= 0 ? 'var(--good)' : 'var(--bad)'}">${fmt(pos.net, 0)}</b>
+        ${bl ? (Math.abs(delta) < 1 ? '<span class="d muted">نقطة البداية</span>' : `<span class="d ${delta >= 0 ? 'delta-down' : 'delta-up'}">${delta >= 0 ? '▲ اتحسن' : '▼'} ${fmt(Math.abs(delta), 0)} منذ ${esc(fmtDate(parseIso(bl.date), { day: 'numeric', month: 'short' }))}</span>`) : ''}</button>
+    </div>
+    <button class="btn big-btn addbig" data-quick="expense">＋ سجّل مصروف</button>
+    <div class="quick2"><button class="link" data-quick="income">＋ دخل</button><button class="link" data-quick="egp">＋ بالجنيه</button><button class="link" data-addsms="1">📩 لصق رسالة بنك</button></div>
+    ${cm.length ? `<div class="card"><h2>📅 الجاي</h2>${cm.map((x) => `<div class="citem ${x.late ? 'late' : ''}">
+        <button class="ccheck" data-paid="${esc(x.id)}" aria-pressed="false" aria-label="علّمه مدفوع"></button>
+        <span class="cname"><b>${esc(x.name)}</b><span class="small muted">${esc(fmtDate(x.due, { weekday: 'short', day: 'numeric', month: 'short' }))}${x.late ? ' · ⚠ متأخر' : ''}</span></span>
+        <span class="num camt">${amtCur(x.amount, x.cur)}</span></div>`).join('')}</div>` : ''}
+    <div class="card"><h2>آخر العمليات <button class="link" data-go="txns">الكل</button></h2>
+      ${recent.length ? recent.map(txRow).join('') : '<div class="empty">لسه مفيش عمليات. اضغط «سجّل مصروف».</div>'}</div>`;
+  }
+  function renderMore(el) {
+    const row = (attrs, icon, t, sub) => `<button class="morerow" ${attrs}><span class="ic">${icon}</span><span><b>${t}</b><span class="small muted">${sub}</span></span><span class="muted">‹</span></button>`;
+    el.innerHTML = `<div class="card morelist">
+      ${row('data-go="reports"', '📊', 'الخطة والمصاريف', 'كل بند: مخطط ومصروف')}
+      ${row('data-go="track"', '📋', 'الالتزامات والديون والجمعيات', 'الأقساط، اللي عليّ واللي ليّ، المبالغ المستردة')}
+      ${row('data-act="backup"', '📤', 'نسخة للمراجعة الشهرية', 'احفظ الملف وأرسله لـ Claude يرد عليك بالملخص')}
+      ${row('data-go="settings"', '⚙️', 'الإعدادات', 'المحافظ، الخطة، الاستعادة')}
+    </div>
+    <div class="card"><label class="check"><input type="checkbox" id="s-full" ${isSimple() ? '' : 'checked'}> اعرض كل الخصائص (الشريط الكامل والرئيسية المفصّلة)</label></div>`;
+  }
+
   function txMatches(t, f, q) {
     if (f.type === 'expense' && t.type !== 'expense') return false;
     if (f.type === 'income' && t.type !== 'income') return false;
@@ -1385,6 +1466,7 @@ const PLAN_EGP_RATE = 13.5;
     const d = state.draft; if (!d || !$('#d-amount') || $('#d-amount').dataset.dk !== String(d.k)) return; // never copy a previous form into a new draft
     d.orig = $('#d-amount').value; d.merchant = $('#d-merchant').value; d.date = $('#d-date').value || d.date; d.note = $('#d-note').value;
     if ($('#d-reimb')) d.reimb = $('#d-reimb').checked;
+    if ($('#d-xfer')) { d.xfer = $('#d-xfer').checked; d.to = $('#d-to') ? $('#d-to').value : d.to; }
     if ($('#d-rfrom')) { d.rfrom = $('#d-rfrom').value.trim(); d.ramt = $('#d-ramt').value; }
   }
   function convLine(d) {
@@ -1443,15 +1525,18 @@ const PLAN_EGP_RATE = 13.5;
       <div class="field" id="d-linebox">${lineBox(d)}</div>` : `
       <div class="field"><span class="lbl">نوع الدخل</span><div class="chips">${INC_CATS.map((c) => `<button type="button" class="chip" data-dinc="${c.id}" aria-pressed="${d.inc === c.id}">${c.icon} ${esc(c.name)}</button>`).join('')}</div></div>`}
       <div class="field"><span class="lbl">${d.type === 'income' ? 'أين استلمته؟' : 'من أين دفعت؟'}</span>
-        <div class="chips">${state.profile.wallets.map((w) => `<button type="button" class="chip" data-dwallet="${esc(w.id)}" aria-pressed="${d.wallet === w.id}">${esc(w.n)} <span class="muted small">${CUR_AR[w.cur]}${w.budget === false ? ' · لا يُخصم من الراتب' : ''}</span></button>`).join('')}</div>
+        <div class="chips">${state.profile.wallets.map((w) => `<button type="button" class="chip" data-dwallet="${esc(w.id)}" aria-pressed="${d.wallet === w.id}">${esc(w.n)} <span class="muted small">${CUR_AR[w.cur]}${w.card ? ' · بطاقة ائتمان' : w.budget === false ? ' · لا يُخصم من الراتب' : ''}</span></button>`).join('')}</div>
       </div>
+      ${isSimple() ? '<details class="moreopts"><summary>التاريخ، ملاحظة، استرداد، تقسيم</summary>' : ''}
       <div class="row2">
         <div class="field"><label for="d-date">التاريخ</label><input id="d-date" type="datetime-local" value="${esc(d.date)}"></div>
         <div class="field"><span class="lbl">&nbsp;</span><div class="chips"><button type="button" class="chip" data-ddate="0">اليوم</button><button type="button" class="chip" data-ddate="1">أمس</button></div></div>
       </div>
       <div class="field"><label for="d-note">ملاحظة (اختياري)</label><input id="d-note" type="text" dir="auto" value="${esc(d.note)}"></div>
-      ${d.type === 'expense' ? reimbFields('d', d.reimb, d.rfrom, d.ramt, d.cur) : ''}
-      <div class="btns"><button class="btn big-btn" data-act="save-draft" style="flex:2">حفظ</button>${d.type === 'expense' ? '<button class="btn ghost big-btn" data-act="save-split-draft" style="flex:1">🔀 حفظ وتقسيم</button>' : ''}</div>
+      ${d.type === 'expense' ? xferFields('d', d.xfer, d.to, d.wallet) : ''}
+      ${d.type === 'expense' && !d.xfer ? reimbFields('d', d.reimb, d.rfrom, d.ramt, d.cur) : ''}
+      ${isSimple() ? (d.type === 'expense' ? '<button class="btn ghost" data-act="save-split-draft">🔀 حفظ وتقسيم على أكتر من بند</button>' : '') + '</details>' : ''}
+      <div class="btns"><button class="btn big-btn" data-act="save-draft" style="flex:2">حفظ</button>${d.type === 'expense' && !isSimple() ? '<button class="btn ghost big-btn" data-act="save-split-draft" style="flex:1">🔀 حفظ وتقسيم</button>' : ''}</div>
     </div>`}`;
   }
 
@@ -1647,7 +1732,12 @@ const PLAN_EGP_RATE = 13.5;
     const since = x.asof || '';
     let r = x.amount;
     (x.pays || []).forEach((p) => { if (p.date > since) r -= p.amount; });
-    if (x.line) expand(realTxns()).forEach((t) => { if (t.type === 'expense' && lineOf(t) === x.line && t.date > since) r -= inCur(t, x.cur); });
+    if (x.line) expand(realTxns()).forEach((t) => { if (t.type === 'expense' && !t.xfer && lineOf(t) === x.line && t.date > since) r -= inCur(t, x.cur); });
+    if (x.wallet) realTxns().forEach((t) => {
+      if (t.date <= since) return;
+      if (walletOf(t).id === x.wallet) r += (t.type === 'expense' ? 1 : -1) * inCur(t, x.cur);
+      if (t.xfer && t.to === x.wallet) r -= inCur(t, x.cur);
+    });
     return Math.max(0, r2(r));
   }
   const debtsOf = (dir) => (state.profile.debts || []).filter((x) => x.dir === dir);
@@ -1738,7 +1828,7 @@ const PLAN_EGP_RATE = 13.5;
     const p = periodAt(state.offset), pk = periodKey(p);
     const cm = commitments(p);
     const owe = debtsOf('owe'), owed = debtsOf('owed');
-    const wallets = state.profile.wallets.map((w) => ({ w, b: walletBalance(w) }));
+    const wallets = state.profile.wallets.filter((w) => !w.card).map((w) => ({ w, b: walletBalance(w) }));
     const cash = wallets.reduce((a, x) => a + toSar(x.b, x.w.cur), 0);
     const recv = sumSar(owed), debt = sumSar(owe);
     const origOwe = owe.reduce((a, x) => a + toSar(x.orig || x.amount, x.cur), 0);
@@ -1834,6 +1924,7 @@ const PLAN_EGP_RATE = 13.5;
       body = `<p class="small muted" style="margin:0">المتبقي: ${withSar(debtLeft(x), x.cur)}</p>
         <div class="row2">${fld('m-amount', 'المبلغ (' + CUR_AR[x.cur] + ')', '', 'inputmode="decimal"')}<div class="field"><label for="m-wallet">${x.dir === 'owe' ? 'دفعت من' : 'استلمته في'}</label><select id="m-wallet">${pr.wallets.map((w) => `<option value="${esc(w.id)}">${esc(w.n)}</option>`).join('')}</select></div></div>
         ${x.line ? '<p class="small muted" style="margin:0">ستُسجَّل عملية على بنده وتُخصم من الدين تلقائياً.</p>'
+          : x.wallet || x.dir === 'owed' ? '<p class="small muted" style="margin:0">تُسجَّل كتحويل: يتغير رصيد الحساب والدين، ولا تُحسب مصروفاً ولا دخلاً.</p>'
           : `<label class="check"><input type="checkbox" id="m-record" ${x.kind === 'card' ? '' : 'checked'}> سجّلها أيضاً ${x.dir === 'owe' ? 'كمصروف' : 'كدخل'} في عملياتي</label>${x.kind === 'card' ? '<p class="small muted" style="margin:0">سداد البطاقة لا يُسجَّل كمصروف، لأن مشتريات البطاقة مسجلة أصلاً.</p>' : ''}`}`;
     } else if (m.kind === 'debt-update') {
       const x = find('debts');
@@ -1899,9 +1990,11 @@ const PLAN_EGP_RATE = 13.5;
       const sar = r2(toSar(a, x.cur));
       const txn = (extra) => ({ id: uid(), amount: sar, cur: x.cur, orig: a, rate: x.cur === 'EGP' ? rate() : undefined, date: now, wallet: w.id, method: '', source: 'manual', ...extra });
       if (x.line) addTxns([txn({ type: 'expense', cat: 'other', merchant: x.name, line: x.line, note: 'دفعة ' + x.name })]);
+      else if (x.wallet) addTxns([txn({ type: 'expense', xfer: true, to: x.wallet, cat: 'other', merchant: 'سداد ' + x.name, note: '' })]); // the card's balance drops through the transfer itself
       else {
         setProfile({ debts: upd('debts', m.id, { pays: [...(x.pays || []), { id: uid(), date: now, amount: a }] }) });
-        if ($('#m-record') && $('#m-record').checked) {
+        if (x.dir === 'owed') addTxns([txn({ type: 'income', xfer: true, cat: 'income_other', merchant: 'تحصيل من ' + x.name, note: '' })]);
+        else if ($('#m-record') && $('#m-record').checked) {
           addTxns([x.dir === 'owe' ? txn({ type: 'expense', cat: 'other', merchant: x.name, line: (LINE()['سداد الديون - رد ديون'] ? 'سداد الديون - رد ديون' : ''), note: 'سداد دين' })
             : txn({ type: 'income', cat: 'income_other', merchant: 'تحصيل من ' + x.name, note: 'تحصيل دين' })]);
         }
@@ -1952,9 +2045,10 @@ const PLAN_EGP_RATE = 13.5;
   function walletBalance(w) {
     let b = w.open || 0;
     for (const t of realTxns()) {
-      if (walletOf(t).id !== w.id || (w.asof && t.date <= w.asof)) continue;
+      if (w.asof && t.date <= w.asof) continue;
       const v = t.cur === w.cur ? t.orig ?? t.amount : fromSar(t.amount, w.cur);
-      b += t.type === 'income' ? v : -v;
+      if (t.xfer && t.to === w.id) b += v;
+      if (walletOf(t).id === w.id) b += t.type === 'income' ? v : -v;
     }
     return b;
   }
@@ -2076,6 +2170,7 @@ const PLAN_EGP_RATE = 13.5;
         <div class="field"><label for="e-bm">يُحسب في شهر</label>${bmSelect(t, 'id="e-bm"')}</div>
       </div>
       <div class="field"><label for="e-note">ملاحظة</label><input id="e-note" type="text" dir="auto" value="${esc(t.note || '')}"></div>
+      ${t.type === 'expense' ? xferFields('e', t.xfer, t.to, walletOf(t).id) : ''}
       ${t.type === 'expense' ? (() => { const r = reimbOf(t); const raw = t.reimb === true ? { from: 'الشركة', amt: t.orig ?? t.amount } : t.reimb || {}; return reimbFields('e', !!t.reimb, raw.from, raw.amt, t.cur) + (r && r.got ? `<div class="small muted">استلمت ${amtCur(r.got, t.cur)}${r.left ? ' · باقي ' + amtCur(r.left, t.cur) : ' · ✓ اكتمل'} <button class="linkbtn" data-act="reimb-undo" data-id="${esc(t.id)}">تراجع عن الاستلام</button></div>` : ''); })() : ''}
       ${t.merchant ? `<label class="check"><input type="checkbox" id="e-remember"> طبّق نفس البند على كل عمليات «${esc(t.merchant)}»</label>` : ''}
       ${t.raw ? `<details><summary class="small muted">نص الرسالة الأصلية</summary><div class="small muted" dir="auto" style="white-space:pre-line">${esc(t.raw)}</div></details>` : ''}
@@ -2113,6 +2208,7 @@ const PLAN_EGP_RATE = 13.5;
     return { ...t, cur, orig: isNaN(amt) ? t.orig : amt, amount: isNaN(amt) ? t.amount : r2(toSar(amt, cur)), rate: cur === 'EGP' ? rate() : undefined,
       line: $('#e-line') ? $('#e-line').value : t.line, cat: $('#e-inc') ? $('#e-inc').value : t.cat, wallet: $('#e-wallet').value, method: $('#e-method').value,
       merchant: $('#e-merchant').value, date: $('#e-date').value || t.date, bm: $('#e-bm').value, note: $('#e-note').value,
+      xfer: $('#e-xfer') ? $('#e-xfer').checked || undefined : t.xfer, to: $('#e-xfer') && $('#e-xfer').checked ? ($('#e-to') ? $('#e-to').value : t.to || (state.profile.wallets.find((w) => w.id !== $('#e-wallet').value) || {}).id) : undefined,
       reimb: !$('#e-reimb') ? t.reimb : !$('#e-reimb').checked ? undefined
         : { from: ($('#e-rfrom') && $('#e-rfrom').value.trim()) || (t.reimb && t.reimb.from) || 'الشركة', amt: $('#e-ramt') && toNum($('#e-ramt').value) > 0 ? toNum($('#e-ramt').value) : (t.reimb && t.reimb.amt) || (isNaN(toNum($('#e-amount').value)) ? t.orig : toNum($('#e-amount').value)) } };
   }
@@ -2152,6 +2248,7 @@ const PLAN_EGP_RATE = 13.5;
       date: d.date || iso(new Date()), wallet: d.wallet, method: '', note: d.note.trim(), source: 'manual', ...(d.type === 'expense' && d.reimb ? { reimb: { from: d.rfrom || 'الشركة', amt: Math.min(n, toNum(d.ramt) > 0 ? toNum(d.ramt) : n) } } : {}) };
     // A line the user picked is stored; one the app picked stays automatic (✨) so it keeps learning.
     if (d.type === 'expense' && d.line) t.line = d.line;
+    if (d.type === 'expense' && d.xfer) { t.xfer = true; t.to = d.to || (state.profile.wallets.find((w) => w.id !== d.wallet) || {}).id; delete t.line; delete t.reimb; t.cat = 'other'; }
     addTxns([t]);
     const w = walletById(d.wallet);
     toast('تم الحفظ' + (d.cur === 'EGP' ? ' · ' + moneyTxt(amount) : '') + (w.budget === false ? ' · من ' + w.n : ''));
@@ -2174,7 +2271,7 @@ const PLAN_EGP_RATE = 13.5;
       // Generic names (a bare «حوالة») would capture every transfer, so no rule is saved for them.
       if (!/^(حوال[ةه]|تحويل|transfer|تسوق|شراء|سحب)$/.test(nm)) setProfile({ lineRules: { ...(state.profile.lineRules || {}), [nm]: t.line || '' } });
     }
-    updateTxn(t.id, { type: t.type, amount: t.amount, cur: t.cur, orig: t.orig, rate: t.rate, line: t.line, cat: t.cat, wallet: t.wallet, method: t.method, merchant: t.merchant.trim(), date: t.date, bm: t.bm, note: t.note.trim(), reimb: t.reimb || undefined, reimbDone: undefined, splits });
+    updateTxn(t.id, { type: t.type, amount: t.amount, cur: t.cur, orig: t.orig, rate: t.rate, line: t.line, cat: t.cat, wallet: t.wallet, method: t.method, merchant: t.merchant.trim(), date: t.date, bm: t.bm, note: t.note.trim(), reimb: t.reimb || undefined, reimbDone: undefined, xfer: t.xfer, to: t.to, splits });
     state.editing = null; toast(splits ? 'تم حفظ التقسيم على ' + fmt(splits.length, 0) + ' بنود' : 'تم الحفظ'); render();
   }
 
@@ -2257,7 +2354,7 @@ const PLAN_EGP_RATE = 13.5;
   }
 
   document.addEventListener('click', (ev) => {
-    const t = ev.target.closest('[data-splitplan],[data-splitdel],[data-modal],[data-paid],[data-go],[data-act],[data-edit],[data-ftype],[data-addmode],[data-dtype],[data-dcur],[data-dsec],[data-dline],[data-dinc],[data-dwallet],[data-ddate],[data-quick],[data-digits],[data-etype],[data-filter-line],[data-delwallet],[data-askdel],[data-delline]');
+    const t = ev.target.closest('[data-splitplan],[data-splitdel],[data-modal],[data-paid],[data-go],[data-act],[data-edit],[data-ftype],[data-addmode],[data-dtype],[data-dcur],[data-dsec],[data-dline],[data-dinc],[data-dwallet],[data-ddate],[data-quick],[data-digits],[data-etype],[data-filter-line],[data-delwallet],[data-askdel],[data-delline],[data-addsms]');
     if (!t) return;
     const d = t.dataset;
     if (d.modal) { state.modal = { kind: d.modal, id: d.id, dir: d.dir }; renderSheet(); return; }
@@ -2267,6 +2364,7 @@ const PLAN_EGP_RATE = 13.5;
       setProfile({ paid }); render(); return;
     }
     if (d.go) { if (state.tab === 'add') readDraft(); state.tab = d.go; state.editing = null; render(); window.scrollTo(0, 0); return; }
+    if (d.addsms) { state.addMode = 'sms'; state.tab = 'add'; render(); window.scrollTo(0, 0); return; }
     if (d.quick) { state.draft = newDraft(d.quick === 'egp' ? 'egp' : d.quick); state.addMode = 'manual'; state.tab = 'add'; render(); window.scrollTo(0, 0); setTimeout(() => { const a = $('#d-amount'); if (a) a.focus(); }, 50); return; }
     if (d.filterLine !== undefined) { goFilter(d.filterLine); return; }
     if (d.edit) { const tx = allTxns().find((x) => x.id === d.edit); if (tx) { state.editing = { t: { ...tx, cur: tx.cur || 'SAR', orig: tx.orig ?? tx.amount, splits: tx.splits ? tx.splits.map((x) => ({ ...x })) : undefined }, split: isSplit(tx) }; renderSheet(); } return; }
@@ -2397,11 +2495,14 @@ const PLAN_EGP_RATE = 13.5;
     if (el.dataset.pinc !== undefined) { const r = state.parsed[+el.dataset.pinc]; r.include = el.checked; render(); return; }
     if (el.dataset.pf) { readParsedField(el); return; }
     if (el.id === 'd-reimb' && state.draft) { readDraft(); render(); return; }
+    if (el.id === 'd-xfer' && state.draft) { readDraft(); render(); const o = $('.moreopts'); if (o) o.open = true; return; }
+    if (el.id === 'e-xfer' && state.editing) { state.editing.t = readEditForm(); renderSheet(); return; }
     if (el.id === 'e-reimb' && state.editing) { state.editing.t = readEditForm(); if (state.editing.t.reimb === undefined && el.checked) state.editing.t.reimb = { from: 'الشركة', amt: state.editing.t.orig }; renderSheet(); return; }
     if (el.id === 'e-cur' && state.editing) { state.editing.t = readEditForm(); renderSheet(); return; }
     if (el.id === 'e-inc' && state.editing) { state.editing.t = readEditForm(); renderSheet(); return; }
     if (el.id === 's-income') { const n = toNum(el.value); if (n > 0) { setProfile({ planIncome: r2(n) }); toast('تم تحديث الراتب المخطط'); } return; }
     if (el.id === 's-rate') { const n = toNum(el.value); if (n > 0) { setProfile({ rates: { ...(state.profile.rates || {}), EGP: n } }); toast('تم تحديث سعر الجنيه'); } return; }
+    if (el.id === 's-full') { setProfile({ simple: !el.checked }); state.tab = 'home'; render(); return; }
     if (el.id === 's-sauto') { setProfile({ surplusAuto: el.checked }); render(); return; }
     if (el.id === 's-surplus') { setProfile({ surplus: Math.max(0, toNum(el.value) || 0) }); toast('تم الحفظ'); return; }
     if (el.id === 's-sdebt') { setProfile({ surplusDebt: el.value }); toast('تم الحفظ'); return; }

@@ -29,6 +29,7 @@ cat <<'MID'
     <section data-tab="reports" hidden></section>
     <section data-tab="track" hidden></section>
     <section data-tab="settings" hidden></section>
+    <section data-tab="more" hidden></section>
   </main>
 </div>
 <nav class="tabs" aria-label="التنقل">
@@ -38,6 +39,7 @@ cat <<'MID'
     <button data-go="add" class="add" aria-label="إضافة عملية"><span class="plus"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>إضافة</button>
     <button data-go="reports"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>الخطة</button>
     <button data-go="track"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>المتابعة</button>
+    <button data-go="more" class="only-simple"><svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg>المزيد</button>
   </div>
 </nav>
 <div id="sheet" hidden></div>
