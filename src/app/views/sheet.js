@@ -73,6 +73,8 @@ export function modalHtml(m) {
     const oldDays = b.last ? Math.floor((Date.now() - parseIso(b.last)) / 86400000) : 0;
     const at = b.at && !isNaN(Date.parse(b.at)) ? fmtDate(new Date(b.at), { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
     const pf = b.profile, count = (n, one, many) => fmt(n, 0) + ' ' + (n === 1 ? one : many);
+    // A restore replaces the plan, so a debt or commitment that is here but not in the file would go: name it first.
+    const gone = pf ? ['debts', 'bills', 'jams', 'goals'].flatMap((k) => (state.profile[k] || []).filter((x) => !pf[k].some((y) => y.id === x.id || y.name === x.name))) : [];
     title = 'استعادة نسخة احتياطية';
     body = `<p class="small muted" style="margin:0">${at ? 'نسخة بتاريخ ' + esc(at) + '. ' : ''}لن يتغير شيء قبل أن تضغط «استعادة».</p>
         <ul class="restore">
@@ -82,6 +84,7 @@ export function modalHtml(m) {
           ${b.skipped ? `<li class="delta-up">⚠ ${count(b.skipped, 'سطر غير صالح سيُتجاهل', 'أسطر غير صالحة ستُتجاهل')}</li>` : ''}
           ${pf ? `<li>ستُستبدل الخطة والإعدادات بما في الملف: ${count(pf.lines.length, 'بند', 'بنود')}، ${count(pf.wallets.length, 'محفظة', 'محافظ')}، ${count(pf.debts.length, 'دين', 'ديون')}، ${count(pf.bills.length, 'التزام', 'التزامات')}، ${count(pf.jams.length, 'جمعية', 'جمعيات')}، ${count(pf.goals.length, 'هدف', 'أهداف')}.</li>`
             : '<li>الملف لا يحتوي على الخطة والإعدادات — ستُضاف العمليات فقط.</li>'}
+          ${gone.length ? `<li class="delta-up">⚠ عندك الآن وليس في الملف، وسيُحذف: ${gone.slice(0, 5).map((x) => '<bdi>' + esc(x.name) + '</bdi>').join('، ')}${gone.length > 5 ? '، و' + fmt(gone.length - 5, 0) + ' غيرها' : ''}.</li>` : ''}
         </ul>`;
   }
   const canDel = /-edit$/.test(m.kind);

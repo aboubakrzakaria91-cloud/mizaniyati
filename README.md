@@ -18,7 +18,7 @@
 2. **التطبيق الجديد:** افتح https://mizaniyati-sa.vercel.app في سفاري ← مشاركة ← «إضافة إلى الشاشة الرئيسية» ← افتح التطبيق **من الأيقونة الجديدة**.
 3. الإعدادات ⚙ ← «إعداد الحساب لأول مرة»: رمز الإعداد، اسم الجهاز «آيفون»، والرمز السري الذي يختاره.
 4. **رمز الاسترداد:** يكتبه على ورقة أو يحفظه خارج الجوال، ثم «حفظت رمز الاسترداد» ← تم.
-5. الإعدادات ⚙ ← «استعادة نسخة» ← ملف الخطوة 1 ← راجع الملخص (تاريخ آخر عملية فيه يجب أن يكون قريباً) ← «استعادة». إعادة الاستعادة آمنة: لا تتكرر العمليات، والموجود يُحدَّث بما في الملف.
+5. الإعدادات ⚙ ← «استعادة نسخة» ← ملف الخطوة 1 ← راجع الملخص (تاريخ آخر عملية فيه يجب أن يكون قريباً، وأي دين أو التزام ليس في الملف يُذكر بالاسم) ← «استعادة». إعادة الاستعادة آمنة: لا تتكرر العمليات، والموجود يُحدَّث بما في الملف.
 6. **قارن مع التطبيق القديم:** «عدد العمليات» في الإعدادات ⚙، والمتبقي من الراتب هذا الشهر في الرئيسية.
 7. الإعدادات ⚙ ← «ربط رسائل الآيفون» ← الرمز السري ← اتبع الخطوات، ثم «تجربة الرابط»، ثم انتظر رسالة بنك حقيقية (أو أعد إرسال واحدة) وتأكد أنها ظهرت.
 8. **بدون إنترنت:** وضع الطيران ← افتح التطبيق من الأيقونة ← يفتح بالرمز السري وتظهر البيانات. ثم أوقف وضع الطيران.
@@ -31,7 +31,7 @@ The app's buttons are in Arabic; each step gives the button and what it means. Y
 2. **New app:** open https://mizaniyati-sa.vercel.app in Safari → Share → Add to Home Screen → open it **from the new icon**.
 3. ⚙ → «إعداد الحساب لأول مرة» (Set up the account for the first time): the setup code, a name for the phone, and a PIN of 4 to 8 digits, twice.
 4. Write the recovery code on paper, tick «حفظت رمز الاسترداد» (I saved the recovery code), then «تم» (Done).
-5. ⚙ → «استعادة نسخة» (Restore a backup) → the file from step 1. The summary shows the date of its last transaction; if that is recent, tap «استعادة» (Restore). Restoring again is safe: nothing is doubled, and entries already there take the file's version.
+5. ⚙ → «استعادة نسخة» (Restore a backup) → the file from step 1. The summary shows the date of its last transaction and names any debt or commitment that is in the app but not in the file. If the date is recent and nothing is missing, tap «استعادة» (Restore). Restoring again is safe: nothing is doubled, and entries already there take the file's version.
 6. **Compare with the old app:** «عدد العمليات» (number of transactions) at the bottom of ⚙, and what is left this month on the home screen.
 7. ⚙ → «ربط رسائل الآيفون» (Connect iPhone messages) → tap **English** for the steps in English, then wait for a real bank SMS and check that it appears.
 8. **No internet:** airplane mode on → open the app from its icon → it asks for the PIN and shows his data.

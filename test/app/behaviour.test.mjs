@@ -154,7 +154,7 @@ test('restoring a newer backup brings edits too, and an old file is flagged befo
     const preview = await restoreFile(app, { app: 'mizaniyati', v: 2, ...newer });
     assert.match(preview, /الجديدة: 1 · ستُحدَّث بما في الملف: 1/);
     assert.match(preview, new RegExp('سيصبح عدد العمليات ' + (total + 1)));
-    assert.doesNotMatch(preview, /فلن يظهر ما سُجّل بعدها/);
+    assert.doesNotMatch(preview, /فلن يظهر ما سُجّل بعدها|وسيُحذف/);
     await app.click('[data-act="m-save"]');
     const all = Object.values(app.saved().months).flat();
     assert.equal(all.length, total + 1);
@@ -162,6 +162,19 @@ test('restoring a newer backup brings edits too, and an old file is flagged befo
   });
   await withApp(fixtureData(), { now: '2026-12-27T10:00:00+03:00' }, async (app) => {
     assert.match(await restoreFile(app, { app: 'mizaniyati', v: 2, ...fixtureData() }), /آخر عملية فيه قبل 42 يوماً، فلن يظهر ما سُجّل بعدها/);
+  });
+});
+
+test('restoring a file that lacks some debts or commitments names them before they go', async () => {
+  const here = fixtureData();
+  here.profile.bills = [{ id: 'b1', name: 'فاتورة ABC', amount: 320, cur: 'SAR', day: 5, line: '' }];
+  here.profile.debts = [1, 2, 3, 4, 5, 6].map((i) => ({ id: 'd' + i, dir: 'owe', name: 'دين ' + i, amount: 100 * i, cur: 'SAR', pays: [] }));
+  await withApp(here, {}, async (app) => {
+    const older = { app: 'mizaniyati', v: 2, ...structuredClone(here) };
+    older.profile.bills = [];
+    older.profile.debts = [{ ...older.profile.debts[0], id: 'other-id' }]; // the same debt, entered again: not lost
+    const preview = await restoreFile(app, older);
+    assert.match(preview, /عندك الآن وليس في الملف، وسيُحذف: دين 2، دين 3، دين 4، دين 5، دين 6، و1 غيرها/);
   });
 });
 
