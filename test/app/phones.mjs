@@ -15,9 +15,9 @@ export function closeAll() {
   open.clear();
 }
 
-export async function openPhone(name, { data, storage, cookie: startCookie, now } = {}) {
+export async function openPhone(name, { data, storage, cookie: startCookie, now, offline } = {}) {
   let cookie = startCookie || null;
-  let online = true;
+  let online = !offline; // offline: true opens the app with no connection
   // Each phone its own random numbers, so two phones never make the same ids.
   const app = await openApp(data || null, {
     now,

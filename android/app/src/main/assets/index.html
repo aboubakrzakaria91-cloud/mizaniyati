@@ -2035,7 +2035,7 @@ body.veiled .wrap, body.veiled nav.tabs { filter: blur(18px); }
   var pinField = (id2, label) => `<div class="field"><label for="${id2}">${label}</label><input id="${id2}" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="8"></div>`;
   var typed = {};
   var textField = (id2, label, value, extra) => `<div class="field"><label for="${id2}">${label}</label><input id="${id2}" type="text" value="${esc(typed[id2] ?? value ?? "")}" ${extra || ""}></div>`;
-  var codeField = (id2, label) => textField(id2, label, "", 'dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false"');
+  var codeField = (id2, label) => textField(id2, label, "", 'dir="ltr" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"');
   function keepTyped(m) {
     m.f = m.f || {};
     for (const id2 of ["a-code", "a-name"]) if ($("#" + id2)) m.f[id2] = $("#" + id2).value;
@@ -2187,7 +2187,8 @@ body.veiled .wrap, body.veiled nav.tabs { filter: blur(18px); }
         button = "إغلاق";
         break;
     }
-    return sheet(title, body + err, button, secondary, m.busy);
+    const note = m.note ? `<div class="banner sample small">${esc(m.note)}</div>` : "";
+    return sheet(title, note + body + err, button, secondary, m.busy);
   }
   function sheet(title, body, button, secondary, busy2) {
     return `<div class="sheet-bg" data-act="close-sheet"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="m-title">
@@ -2228,6 +2229,12 @@ body.veiled .wrap, body.veiled nav.tabs { filter: blur(18px); }
     <div class="raw" dir="auto">${esc(it.raw || "")}</div>
     <div class="btns"><button type="button" class="btn small-btn" data-act="inbox-add" data-id="${esc(it.id)}">إضافة</button><button type="button" class="btn ghost small-btn" data-act="inbox-drop" data-id="${esc(it.id)}" style="color:var(--bad)">حذف</button></div></div>`;
   }
+  var ALREADY = "الحساب مُعدّ من قبل. لربط هذا الجهاز: من جهازك المرتبط المزيد ← «إضافة جهاز»، واكتب هنا الرمز الذي يظهر.";
+  function switchForm(m, kind, note) {
+    m.kind = kind;
+    m.note = note;
+    m.error = "";
+  }
   async function accountSave(m, rerender, close) {
     keepTyped(m);
     const run2 = async (fn) => {
@@ -2237,7 +2244,9 @@ body.veiled .wrap, body.veiled nav.tabs { filter: blur(18px); }
       try {
         await fn();
       } catch (e) {
-        m.error = e.message || "حدث خطأ";
+        if (e.code === "not_setup" && m.kind !== "acct-setup") switchForm(m, "acct-setup", "لا يوجد حساب بعد، وهذا أول جهاز. أدخل الرمز السري مرتين لإعداد الحساب.");
+        else if (e.code === "already_setup" && m.kind === "acct-setup") switchForm(m, "acct-join", ALREADY);
+        else m.error = e.message || "حدث خطأ";
       }
       m.busy = false;
       rerender();
@@ -2472,6 +2481,17 @@ body.veiled .wrap, body.veiled nav.tabs { filter: blur(18px); }
     return true;
   }
   function accountOpened(m, rerender) {
+    if (["acct-setup", "acct-join", "acct-recover"].includes(m.kind)) {
+      refreshServer().then(() => {
+        if (state.modal !== m || m.busy || m.recovery || !state.server) return;
+        const ready = state.server.ready;
+        if (ready === false && m.kind !== "acct-setup") switchForm(m, "acct-setup", "هذا أول جهاز في الحساب: أدخل رمز الإعداد.");
+        else if (ready === true && m.kind === "acct-setup") switchForm(m, "acct-join", ALREADY);
+        else return;
+        keepTyped(m);
+        rerender();
+      });
+    }
     if (m.kind === "acct-devices") {
       api("GET", "admin/devices").then((r) => {
         m.devices = r.devices;

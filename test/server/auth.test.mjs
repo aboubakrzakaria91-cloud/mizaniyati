@@ -36,6 +36,18 @@ test('setup: needs the setup code, happens once, and signs the first device in',
   assert.equal((await pg.query("SELECT count(*)::int AS n FROM secret WHERE hash LIKE '%" + recovery.slice(0, 4) + "%'")).rows[0].n, 0);
 });
 
+test('before any account exists, joining and recovery say so; a right setup code with a bad PIN creates nothing', async () => {
+  const a = device();
+  const join = await a.call('POST', 'auth/join', { code: SETUP, pin: '2468' });
+  assert.equal(join.status, 409);
+  assert.equal(join.data.error, 'not_setup');
+  assert.equal((await a.call('POST', 'auth/recover', { code: SETUP, pin: '2468' })).data.error, 'not_setup');
+  const half = await a.call('POST', 'auth/setup', { code: SETUP, pin: '1' });
+  assert.equal(half.status, 400);
+  assert.equal(half.data.error, 'bad_pin', 'the code itself was right');
+  assert.equal((await a.call('GET', 'auth/status')).data.ready, false);
+});
+
 test('setup: Arabic digits in the PIN and loose typing of the code are accepted', async () => {
   const a = device();
   const r = await a.call('POST', 'auth/setup', { code: SETUP.toLowerCase().replace(/-/g, ' '), pin: '٢٤٦٨' });

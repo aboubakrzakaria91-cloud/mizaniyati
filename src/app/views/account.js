@@ -17,7 +17,7 @@ const pinField = (id, label) => `<div class="field"><label for="${id}">${label}<
 // Fields keep what was typed (m.f) when the sheet redraws for an error or while waiting; PINs are typed again.
 let typed = {};
 const textField = (id, label, value, extra) => `<div class="field"><label for="${id}">${label}</label><input id="${id}" type="text" value="${esc(typed[id] ?? value ?? '')}" ${extra || ''}></div>`;
-const codeField = (id, label) => textField(id, label, '', 'dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false"');
+const codeField = (id, label) => textField(id, label, '', 'dir="ltr" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"');
 function keepTyped(m) {
   m.f = m.f || {};
   for (const id of ['a-code', 'a-name']) if ($('#' + id)) m.f[id] = $('#' + id).value;
@@ -183,7 +183,8 @@ export function accountSheet(m) {
       button = 'إغلاق';
       break;
   }
-  return sheet(title, body + err, button, secondary, m.busy);
+  const note = m.note ? `<div class="banner sample small">${esc(m.note)}</div>` : '';
+  return sheet(title, note + body + err, button, secondary, m.busy);
 }
 
 function sheet(title, body, button, secondary, busy) {
@@ -229,12 +230,26 @@ function inboxItem(it) {
     <div class="btns"><button type="button" class="btn small-btn" data-act="inbox-add" data-id="${esc(it.id)}">إضافة</button><button type="button" class="btn ghost small-btn" data-act="inbox-drop" data-id="${esc(it.id)}" style="color:var(--bad)">حذف</button></div></div>`;
 }
 
+// The setup form is for the very first device; joining and recovery need an account that exists. Whichever form was
+// opened, the server knows which one fits.
+const ALREADY = 'الحساب مُعدّ من قبل. لربط هذا الجهاز: من جهازك المرتبط المزيد ← «إضافة جهاز»، واكتب هنا الرمز الذي يظهر.';
+function switchForm(m, kind, note) {
+  m.kind = kind;
+  m.note = note;
+  m.error = '';
+}
+
 // ----- what the main button does -----
 export async function accountSave(m, rerender, close) {
   keepTyped(m);
   const run = async (fn) => {
     m.busy = true; m.error = ''; rerender();
-    try { await fn(); } catch (e) { m.error = e.message || 'حدث خطأ'; }
+    try { await fn(); } catch (e) {
+      // Wrong form for this account: go to the right one, keeping the code and name already typed.
+      if (e.code === 'not_setup' && m.kind !== 'acct-setup') switchForm(m, 'acct-setup', 'لا يوجد حساب بعد، وهذا أول جهاز. أدخل الرمز السري مرتين لإعداد الحساب.');
+      else if (e.code === 'already_setup' && m.kind === 'acct-setup') switchForm(m, 'acct-join', ALREADY);
+      else m.error = e.message || 'حدث خطأ';
+    }
     m.busy = false; rerender();
   };
   const signedIn = async (r, pin) => {
@@ -411,6 +426,17 @@ function inboxAdd(id, rerender) {
 
 // Opening a sheet that needs data from the server.
 export function accountOpened(m, rerender) {
+  if (['acct-setup', 'acct-join', 'acct-recover'].includes(m.kind)) {
+    refreshServer().then(() => {
+      if (state.modal !== m || m.busy || m.recovery || !state.server) return;
+      const ready = state.server.ready;
+      if (ready === false && m.kind !== 'acct-setup') switchForm(m, 'acct-setup', 'هذا أول جهاز في الحساب: أدخل رمز الإعداد.');
+      else if (ready === true && m.kind === 'acct-setup') switchForm(m, 'acct-join', ALREADY);
+      else return;
+      keepTyped(m);
+      rerender();
+    });
+  }
   if (m.kind === 'acct-devices') {
     api('GET', 'admin/devices').then((r) => { m.devices = r.devices; }, (e) => { m.error = e.message; m.devices = []; }).finally(rerender);
   }

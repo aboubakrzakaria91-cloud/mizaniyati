@@ -88,12 +88,21 @@ export async function status(req, db, ctx) {
   return json(200, { ready: n > 0, device: d ? { id: d.id, name: d.name } : null });
 }
 
+// Joining or recovering before any account exists: whoever is typing holds the setup code and picked the wrong
+// form. The app moves them to the setup form with what they typed.
+async function requireAccount(db) {
+  if (!(await db.query('SELECT 1 FROM app_user')).length) {
+    throw new HttpError(409, 'not_setup', 'الحساب لم يُعدّ بعد. هذا أول جهاز: أدخل رمز الإعداد في «إعداد الحساب لأول مرة»');
+  }
+}
+
 export async function setup(req, db) {
   const b = await readJson(req, 4000);
   await limit(db, 'setup:' + clientIp(req), 10, 60);
-  const pin = normPin(b.pin);
-  if (!pin) throw new HttpError(400, 'bad_pin', 'الرمز من 4 إلى 8 أرقام');
+  // The code first: a right code with a bad PIN says so, and creates nothing.
   if (!setupHash() || codeHash(b.code) !== setupHash()) throw new HttpError(403, 'bad_code', 'رمز الإعداد غير صحيح');
+  const pin = normPin(b.pin);
+  if (!pin) throw new HttpError(400, 'bad_pin', 'الرمز السري من 4 إلى 8 أرقام');
   const pinHash = await hashPin(pin);
   const out = await tx(db, async () => {
     await lockWrites(db);
@@ -106,6 +115,7 @@ export async function setup(req, db) {
 
 export async function join(req, db) {
   const b = await readJson(req, 4000);
+  await requireAccount(db);
   await limit(db, 'join:' + clientIp(req), 10, 60);
   const pin = normPin(b.pin);
   if (!pin) throw new HttpError(400, 'bad_pin', 'الرمز من 4 إلى 8 أرقام');
@@ -128,6 +138,7 @@ export async function join(req, db) {
 
 export async function recover(req, db) {
   const b = await readJson(req, 4000);
+  await requireAccount(db);
   await limit(db, 'recover:' + clientIp(req), 5, 60);
   const pin = normPin(b.pin);
   if (!pin) throw new HttpError(400, 'bad_pin', 'الرمز الجديد من 4 إلى 8 أرقام');

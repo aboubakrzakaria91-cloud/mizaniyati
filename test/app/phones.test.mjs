@@ -71,6 +71,45 @@ test('phones: set up on one phone, join on another, sync both ways', async () =>
   a.close(); b.close();
 });
 
+test('phones: the setup code typed in the wrong form still sets the account up', async () => {
+  const p = await openPhone('آيفون');
+  p.tap('[data-go="settings"]');
+  await p.wait(0);
+  // Opened while the server cannot be asked: the recovery form stays, and the code goes in it by mistake.
+  p.setOnline(false);
+  p.tap('[data-modal="acct-recover"]');
+  await p.wait(20);
+  assert.match(p.$('#m-title').textContent, /الاسترداد/);
+  p.setOnline(true);
+  p.$('#a-code').value = SETUP;
+  p.$('#a-pin').value = PIN;
+  p.$('#a-pin2').value = PIN;
+  p.tap('#sheet [data-act="m-save"]');
+  for (let i = 0; i < 200 && !/لأول مرة/.test(p.$('#m-title').textContent); i++) await p.wait(5);
+  assert.equal(p.$('#m-title').textContent, 'إعداد الحساب لأول مرة');
+  assert.equal(p.$('#a-code').value, SETUP, 'the code typed so far is kept');
+  await p.wait(20);
+  p.$('#a-pin').value = PIN;
+  p.$('#a-pin2').value = PIN;
+  p.tap('#sheet [data-act="m-save"]');
+  for (let i = 0; i < 400 && !p.$('#sheet .bigcode'); i++) await p.wait(5);
+  assert.match(p.$('#sheet .bigcode').textContent, /^[A-Z2-9]{4}(-[A-Z2-9]{4}){3}$/);
+  // The other way round: a phone that could not ask the server submits the setup form for an existing account, and
+  // is taken to joining instead.
+  const q = await openPhone('أندرويد', { offline: true });
+  q.tap('[data-go="settings"]');
+  await q.wait(20);
+  q.tap('[data-modal="acct-setup"]');
+  await q.wait(20);
+  q.setOnline(true);
+  q.$('#a-code').value = SETUP;
+  q.$('#a-pin').value = PIN;
+  q.$('#a-pin2').value = PIN;
+  q.tap('#sheet [data-act="m-save"]');
+  for (let i = 0; i < 400 && !/ربط هذا الجهاز/.test(q.$('#m-title').textContent); i++) await q.wait(5);
+  assert.equal(q.$('#m-title').textContent, 'ربط هذا الجهاز بحسابك');
+});
+
 test('phones: the later of two offline edits to the same expense wins on both', async () => {
   const a = await setUpPhone('آيفون');
   await a.addExpense(100, 'مطعم');
