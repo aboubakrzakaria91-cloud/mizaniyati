@@ -1,7 +1,7 @@
 // Restoring a backup must never break the app or slip markup into it, whatever the file contains.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readBackup, cleanTxn, cleanProfile } from '../../src/core/backup.js';
+import { readBackup, cleanTxn, cleanProfile, backupDiff } from '../../src/core/backup.js';
 import { fixtureData } from '../app/fixture.mjs';
 
 const file = (obj) => JSON.stringify(obj);
@@ -100,4 +100,44 @@ test('backup: an empty profile still gives a usable plan and wallets', () => {
   assert.ok(p.lines.length > 10);
   assert.deepEqual(p.wallets.map((w) => w.id), ['bank', 'cash', 'savings']);
   assert.ok(p.rates.EGP > 0);
+});
+
+test('backup: dates the old app accepted are completed, never dropped with what they belong to', () => {
+  const b = readBackup(file({
+    app: 'mizaniyati', v: 2,
+    profile: {
+      debts: [{ id: 'd1', name: 'A', amount: 900, orig: 1000, asof: '2026-10-01', pays: [{ id: 'p1', date: '2026-11-1', amount: 100 }] }],
+      wallets: [{ id: 'bank', n: 'B', open: 10, asof: '2026-10-01' }],
+      jams: [{ id: 'j1', name: 'J', monthly: 100, turns: '10', myTurn: 3, start: '2026-08-01', note: 'ملاحظة' }],
+      goals: [{ id: 'g1', name: 'G', target: 100, deadline: '2027-06-01' }],
+    },
+    months: { '2026-12': [
+      { id: 'a', type: 'expense', amount: 10, date: '2026-12-05' },
+      { id: 'b', type: 'expense', amount: 10, date: '2026-12-5 9:05' },
+      { id: 'c', type: 'income', cat: 'salary', amount: 10, date: '2026-12-29T10:00', bm: '' },
+      { id: 'd', type: 'expense', amount: 10, date: '2026-13-05' }, // no such month: still skipped
+    ] },
+  }));
+  assert.deepEqual(b.txns.map((t) => t.date), ['2026-12-05T00:00', '2026-12-05T09:05', '2026-12-29T10:00']);
+  assert.equal(b.txns[2].bm, '', '"count it by its date" is a choice, and is kept');
+  assert.equal(b.skipped, 1);
+  assert.equal(b.last, '2026-12-29T10:00');
+  assert.equal(b.profile.debts[0].asof, '2026-10-01T00:00');
+  assert.deepEqual(b.profile.debts[0].pays, [{ id: 'p1', date: '2026-11-01T00:00', amount: 100 }]);
+  assert.equal(b.profile.wallets[0].asof, '2026-10-01T00:00');
+  assert.deepEqual([b.profile.jams[0].start, b.profile.jams[0].turns, b.profile.jams[0].note], ['2026-08', 10, 'ملاحظة']);
+  assert.equal(b.profile.goals[0].deadline, '2027-06');
+});
+
+test('backup: a bill keeps its due day (the 29th used to become the 1st)', () => {
+  const p = cleanProfile({ bills: [29, 31, 45, 0, '5', 'x'].map((day, i) => ({ id: 'b' + i, name: 'N' + i, amount: 10, day })) });
+  assert.deepEqual(p.bills.map((x) => x.day), [29, 31, 31, 1, 5, 1]);
+});
+
+test('backup: the file wins over what is here, and one bank message is never added twice', () => {
+  const t = (id, amount, extra) => ({ id, type: 'expense', amount, date: '2026-12-01T10:00', ...extra });
+  const here = [t('same', 1), t('edited', 2, { line: 'أ' }), t('sms-here', 3, { hash: 'h1' }), t('only-here', 4)];
+  const b = readBackup(file({ app: 'mizaniyati', v: 1, months: { '2026-12': [t('same', 1), t('edited', 2, { line: 'ب' }), t('sms-there', 3, { hash: 'h1' }), t('new', 5)] } }));
+  const d = backupDiff(here, b);
+  assert.deepEqual([d.add.map((x) => x.id), d.update.map((x) => x.id), d.same], [['new'], ['edited'], 2]);
 });

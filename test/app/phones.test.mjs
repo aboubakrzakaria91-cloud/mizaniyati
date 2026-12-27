@@ -158,6 +158,20 @@ test('phones: random edits on both phones, online and offline, end up identical'
   a.close(); b.close();
 });
 
+test('phones: the iPhone steps are in Arabic and English, with the same key', async () => {
+  const a = await setUpPhone('آيفون');
+  await a.accountForm('acct-link', { 'a-pin': PIN });
+  const key = a.$('#sheet .bigcode').textContent;
+  assert.match(a.$('#sheet').textContent, /الحصول على محتويات URL/);
+  a.tap('#sheet [data-act="guide-lang"]');
+  await a.wait(0);
+  assert.match(a.$('#sheet .ltr').textContent, /Get Contents of URL/);
+  assert.equal(a.$('#sheet .bigcode').textContent, key);
+  a.tap('#sheet [data-act="guide-lang"]');
+  await a.wait(0);
+  assert.equal(a.$('#sheet .ltr'), null);
+});
+
 test('lock: opens locked; a wrong PIN stays on the phone; a PIN changed elsewhere is learned after sync', async () => {
   const a = await setUpPhone('آيفون');
   const b = await joinPhone(a, 'أندرويد');

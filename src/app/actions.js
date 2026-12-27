@@ -4,11 +4,12 @@ import { LINE, addTxns, allTxns, amtCur, commitments, deleteTxn, expand, fromSar
 import { render, renderSoon } from './render.js';
 import { state } from './state.js';
 import { Store } from './store.js';
-import { $, CAT, CUR_AR, fmt, iso, moneyTxt, monthKey, r2, toNum, toast, uid, ymDiff } from './util.js';
+import { $, CAT, CUR_AR, fmt, iso, moneyTxt, r2, toNum, toast, uid, ymDiff } from './util.js';
 import { SMS_EXAMPLE, convLine, lineBox, newDraft, readDraft, suggestLine } from './views/add.js';
 import { readEditForm, readSplits, renderSheet, trapTab } from './views/sheet.js';
 import { categorize, normalizeMerchant, parseSms, splitMessages } from '../core/parser.js';
-import { readBackup } from '../core/backup.js';
+import { backupDiff, readBackup } from '../core/backup.js';
+import { applyRow } from '../core/rows.js';
 import { accountAction, accountOpened, accountSave, isAccountSheet, lockAfterChanged, refreshLink, refreshServer } from './views/account.js';
 import { smsToTxn } from '../core/txn.js';
 
@@ -50,7 +51,7 @@ export function saveModal() {
     const patch = { name, monthly, cur: val('m-cur'), turns, myTurn, start, payout: num('m-payout') > 0 ? num('m-payout') : null, askPayout: num('m-payout') > 0 ? false : !!(m.id && (pr.jams.find((x) => x.id === m.id) || {}).askPayout), line: val('m-line'), received: $('#m-received') ? $('#m-received').checked : false };
     setProfile({ jams: m.id ? upd('jams', m.id, patch) : [...pr.jams, { id: 'j' + uid(), ...patch }] });
   } else if (m.kind === 'bill-new' || m.kind === 'bill-edit') {
-    const name = val('m-name'), amount = num('m-amount'), day = Math.min(28, Math.max(1, parseInt(val('m-day'), 10) || 1)), left = parseInt(val('m-left'), 10);
+    const name = val('m-name'), amount = num('m-amount'), day = Math.min(31, Math.max(1, parseInt(val('m-day'), 10) || 1)), left = parseInt(val('m-left'), 10);
     if (!name || !(amount > 0)) { toast('اكتب الاسم والمبلغ'); return; }
     const old = m.id ? pr.bills.find((b) => b.id === m.id) : {};
     const pkNow = periodKey(periodAt(state.offset));
@@ -75,10 +76,10 @@ export function saveModal() {
     const a = num('m-amount'), g = pr.goals.find((x) => x.id === m.id); if (!(a > 0)) { toast('اكتب المبلغ'); return; }
     setProfile({ goals: upd('goals', m.id, { saved: r2((g.saved || 0) + a) }) });
   } else if (m.kind === 'restore') {
-    let n;
-    try { n = applyBackup(m.backup); } catch (e) { toast('تعذّرت الاستعادة — لم يتغير شيء'); return; }
+    let r;
+    try { r = applyBackup(m.backup); } catch (e) { toast('تعذّرت الاستعادة — لم يتغير شيء'); return; }
     state.modal = null;
-    toast((m.backup.profile ? 'تم تحديث الخطة والإعدادات' + (n ? ' و' : '') : '') + (n || !m.backup.profile ? 'تمت استعادة ' + fmt(n, 0) + ' عملية' : ''));
+    toast('تمت الاستعادة: ' + fmt(r.added, 0) + ' عملية جديدة' + (r.updated ? '، و' + fmt(r.updated, 0) + ' محدّثة' : '') + ' · المجموع ' + fmt(realTxns().length, 0));
     render(); return;
   }
   state.modal = null; toast('تم الحفظ'); render();
@@ -197,16 +198,14 @@ export function importBackup(file) {
 export function applyBackup(b) {
   const before = { profile: state.profile, months: state.months };
   try {
-    const have = new Set(realTxns().map((t) => t.id)), add = b.txns.filter((t) => !have.has(t.id));
-    const months = { ...state.months }, touched = new Set();
-    for (const t of add) { const k = monthKey(t.date); if (!touched.has(k)) { months[k] = (months[k] || []).slice(); touched.add(k); } months[k].push(t); }
-    touched.forEach((k) => months[k].sort((a, c) => (a.date < c.date ? -1 : 1)));
+    const { add, update } = backupDiff(realTxns(), b), data = { months: { ...state.months } };
+    for (const t of [...add, ...update]) applyRow(data, 'txn', t.id, t);
     // A v2 backup carries the plan and wallets; a v1 backup only adds its transactions.
     const pfKeys = b.profile ? [...new Set([...Object.keys(state.profile), ...Object.keys(b.profile)])].map((k) => 'pf:' + k) : [];
     if (b.profile) state.profile = b.profile;
-    state.months = months;
-    Store.save([...add.map((t) => 'txn:' + t.id), ...pfKeys]);
-    return add.length;
+    state.months = data.months;
+    Store.save([...add, ...update].map((t) => 'txn:' + t.id).concat(pfKeys));
+    return { added: add.length, updated: update.length };
   } catch (e) {
     state.profile = before.profile; state.months = before.months;
     throw e;

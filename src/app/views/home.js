@@ -28,9 +28,9 @@ export function renderHome(el) {
       <div class="hero-head"><span class="eyebrow">${rem >= 0 ? 'المتبقي من ' + (tt.income ? 'الراتب' : 'الدخل المخطط') : 'صرفت أكثر من الدخل بـ'}</span>
         <span class="pill ${status}">${status === 'good' ? '✓' : '⚠'} ${statusTxt}</span></div>
       <div class="big ${rem < 0 ? 'neg' : ''}">${money(Math.abs(rem), 0)}</div>
-      <div class="gauge" role="img" aria-label="صرفت ${fmt(frac * 100, 0)}٪ من الدخل">
+      <div class="gauge ${el2.current ? 'paced' : ''}" role="img" aria-label="صرفت ${fmt(frac * 100, 0)}٪ من الدخل">
         <div class="fill ${status === 'good' ? '' : status}" style="width:${Math.min(100, frac * 100).toFixed(1)}%"></div>
-        ${el2.current ? `<div class="pace" style="inset-inline-start:${(paceFrac * 100).toFixed(1)}%" data-label="المخطط لليوم"></div>` : ''}
+        ${el2.current ? `<div class="pace ${paceFrac < 0.12 ? 'at-start' : paceFrac > 0.88 ? 'at-end' : ''}" style="inset-inline-start:${(paceFrac * 100).toFixed(1)}%" data-label="المخطط لليوم"></div>` : ''}
       </div>
       <div class="gauge-legend"><span>صرفت <b class="num">${fmt(tt.spent, 0)}</b> من <span class="num">${fmt(base, 0)}</span> ر.س</span><span class="num">${fmt(frac * 100, 0)}٪</span></div>
       ${surplusNote(rem)}
@@ -62,7 +62,7 @@ export function homeTrack(p, tt) {
   const orig = owe.reduce((a, x) => a + toSar(x.orig || x.amount, x.cur), 0), now = sumSar(owe);
   return `<button class="card trackmini" data-go="track">
       ${cm.length ? `<div class="tm-row"><span>📋 التزامات الشهر</span><b>${fmt(paid.length, 0)} / ${fmt(cm.length, 0)} مدفوعة</b></div>
-    ${next ? `<div class="tm-sub ${next.late ? 'delta-up' : ''}">${next.late ? '⚠ متأخر: ' : 'التالي: '}${esc(next.name)} · ${amtCur(next.amount, next.cur)} · ${esc(fmtDate(next.due, { day: 'numeric', month: 'short' }))} · المتبقي ${moneyTxt(left, 0)}</div>` : '<div class="tm-sub delta-down">✓ كل التزامات الشهر مدفوعة</div>'}` : ''}
+    ${next ? `<div class="tm-sub ${next.late ? 'delta-up' : ''}">${next.late ? '⚠ متأخر: ' : 'التالي: '}<bdi>${esc(next.name)}</bdi> · ${amtCur(next.amount, next.cur)} · ${esc(fmtDate(next.due, { day: 'numeric', month: 'short' }))} · المتبقي ${moneyTxt(left, 0)}</div>` : '<div class="tm-sub delta-down">✓ كل التزامات الشهر مدفوعة</div>'}` : ''}
       ${owe.length ? `<div class="tm-row"><span>⛓ الديون المتبقية</span><b>${moneyTxt(now, 0)}</b></div><span class="bar"><i style="width:${orig ? Math.min(100, ((orig - now) / orig) * 100).toFixed(1) : 0}%"></i></span>` : ''}
       ${pend ? `<div class="tm-row"><span>↩︎ مبالغ ستُسترد</span><b>${moneyTxt(pend)}</b></div>` : ''}
     </button>`;

@@ -1,4 +1,4 @@
-// المزيد: month and salary settings, wallets, plan lines, SMS reading, export and backup.
+// الإعدادات ⚙: month and salary settings, wallets, plan lines, SMS reading, export and backup.
 import { Native, nativeSmsOn } from '../android.js';
 import { planOf, planTotal, rate, realTxns, secIcon, sections, startDay, surplusFor, walletBalance } from '../model.js';
 import { state } from '../state.js';

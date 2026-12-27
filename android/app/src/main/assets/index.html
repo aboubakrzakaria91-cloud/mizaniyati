@@ -103,6 +103,10 @@ section[data-tab][hidden], [hidden] { display: none !important; }
 .gauge .fill.bad { background: var(--bad); }
 .gauge .pace { position: absolute; top: -6px; bottom: -6px; width: 2px; background: var(--ink); border-radius: 1px; }
 .gauge .pace::after { content: attr(data-label); position: absolute; top: -20px; transform: translateX(50%); font-size: 11px; color: var(--ink-2); white-space: nowrap; }
+/* The label gets its own line between the big number and the bar, and stays inside the card at either end. */
+.gauge.paced { margin-top: 28px; }
+.gauge .pace.at-start::after { transform: none; }
+.gauge .pace.at-end::after { transform: translateX(calc(100% - 2px)); }
 .gauge-legend { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--ink-2); flex-wrap: wrap; }
 .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 500; border-radius: 999px; padding: 3px 10px; }
 .pill.good { background: var(--good-soft); color: var(--good); }
@@ -303,6 +307,7 @@ tr.clickable { cursor: pointer; }
 .trackmini { display: grid; gap: 6px; text-align: start; width: 100%; font: inherit; color: inherit; cursor: pointer; }
 .tm-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; }
 .tm-sub { font-size: 12.5px; color: var(--muted); }
+.tm-sub.delta-up { color: var(--bad); }
 .trackmini .bar, .drow .bar, .goalbar .bar { display: block; height: 6px; background: var(--surface-2); border-radius: 3px; position: relative; overflow: hidden; }
 .goalbar .bar.big { height: 10px; border-radius: 5px; margin: 6px 0 4px; }
 .trackmini .bar i, .drow .bar i, .goalbar .bar i { position: absolute; inset-block: 0; inset-inline-start: 0; background: var(--accent); border-radius: inherit; }
@@ -382,6 +387,9 @@ body.veiled .wrap, body.veiled nav.tabs { filter: blur(18px); }
 .bigcode.small-code { font-size: 15px; letter-spacing: 0; }
 .steps ul { padding-inline-start: 18px; margin: 4px 0; }
 .chip-store[data-sync="offline"], .chip-store[data-sync="error"], .chip-store[data-sync="signed_out"] { color: var(--warn); }
+
+/* English steps inside the Arabic app */
+.ltr { direction: ltr; text-align: left; display: grid; gap: 10px; }
 </style>
 </head>
 <body>
@@ -1480,8 +1488,9 @@ body.veiled .wrap, body.veiled nav.tabs { filter: blur(18px); }
       it.paid = mark !== void 0 ? !!mark : it.auto;
       it.got = got;
       it.sar = toSar(it.amount, it.cur);
-      let due = new Date(p.start.getFullYear(), p.start.getMonth(), it.day);
-      if (due < p.start) due = new Date(p.start.getFullYear(), p.start.getMonth() + 1, it.day);
+      const on = (m) => new Date(p.start.getFullYear(), m, Math.min(it.day, new Date(p.start.getFullYear(), m + 1, 0).getDate()));
+      let due = on(p.start.getMonth());
+      if (due < p.start) due = on(p.start.getMonth() + 1);
       it.due = due;
       it.late = !it.paid && now > new Date(due.getTime() + 864e5);
     }
@@ -2084,7 +2093,7 @@ body.veiled .wrap, body.veiled nav.tabs { filter: blur(18px); }
     return `<div class="card"><h2>رسائل البنك من الآيفون</h2>
     ${link.linked ? `<p class="small" style="margin-top:0">✓ الاختصار مربوط. ${link.lastAddedAt ? "آخر رسالة وصلت: " + esc(when(Date.parse(link.lastAddedAt))) : "لم تصل رسائل بعد."}</p>` : '<p class="small muted" style="margin-top:0">مع اختصار في تطبيق «الاختصارات»، تصل رسائل البنك إلى ميزانيتي تلقائياً بمجرد وصولها لجوالك.</p>'}
     <div class="btns"><button class="btn ${link.linked ? "ghost" : ""}" data-modal="acct-link">${link.linked ? "إعداد الاختصار من جديد" : "ربط رسائل الآيفون"}</button>${link.linked ? '<button class="btn ghost" data-modal="acct-unlink" style="color:var(--bad)">إيقاف الربط</button>' : ""}</div>
-    ${imported.length ? `<details class="sec"><summary>آخر ما وصل من الآيفون</summary>${imported.map((t) => `<div class="rowline"><span>${esc(t.merchant || "—")} <span class="small muted">· ${esc(when(Date.parse(t.addedAt) || null))}</span></span>
+    ${imported.length ? `<details class="sec"><summary>آخر ما وصل من الآيفون</summary>${imported.map((t) => `<div class="rowline"><span><bdi>${esc(t.merchant || "—")}</bdi> <span class="small muted">· ${esc(when(Date.parse(t.addedAt) || null))}</span></span>
       <span class="btns tight"><b class="num">${fmt(t.amount)}</b><button class="btn ghost small-btn" data-act="imported-del" data-id="${esc(t.id)}" style="color:var(--bad)">حذف</button></span></div>`).join("")}
       <p class="small muted" style="margin:6px 0 0">وصلت رسالة لم تُرسلها البنوك؟ احذفها من هنا.</p></details>` : ""}
   </div>`;
@@ -2099,7 +2108,7 @@ body.veiled .wrap, body.veiled nav.tabs { filter: blur(18px); }
     if (!Device.get("account") || !link || !link.linked) return "";
     const last = Math.max(Date.parse(link.lastAddedAt) || 0, Date.parse(link.createdAt) || 0);
     if (!last || Date.now() - last < 3 * 864e5) return "";
-    return `<div class="banner warn"><span><b>لم تصل رسائل من الآيفون منذ 3 أيام.</b> تأكد أن الاختصار ما زال يعمل، أو أضف رسائلك بالنسخ واللصق.</span><button class="btn ghost" data-go="settings" style="padding:6px 12px">المزيد</button></div>`;
+    return `<div class="banner warn"><span><b>لم تصل رسائل من الآيفون منذ 3 أيام.</b> تأكد أن الاختصار ما زال يعمل، أو أضف رسائلك بالنسخ واللصق.</span><button class="btn ghost" data-go="settings" style="padding:6px 12px">الإعدادات</button></div>`;
   }
   var isAccountSheet = (kind) => kind.startsWith("acct-") || kind === "inbox";
   function accountSheet(m) {
@@ -2118,7 +2127,7 @@ body.veiled .wrap, body.veiled nav.tabs { filter: blur(18px); }
         break;
       case "acct-join":
         title = "ربط هذا الجهاز بحسابك";
-        body = `<p class="small muted" style="margin:0">من جهازك المرتبط: المزيد ← الحساب والمزامنة ← «إضافة جهاز»، واكتب هنا الرمز الذي يظهر لك (صالح 15 دقيقة).</p>
+        body = `<p class="small muted" style="margin:0">من جهازك المرتبط: الإعدادات ⚙ ← الحساب والمزامنة ← «إضافة جهاز»، واكتب هنا الرمز الذي يظهر لك (صالح 15 دقيقة).</p>
         ${codeField("a-code", "رمز إضافة الجهاز")}${textField("a-name", "اسم هذا الجهاز", name)}${pinField("a-pin", "الرمز السري")}`;
         button = "ربط";
         break;
@@ -2141,7 +2150,7 @@ body.veiled .wrap, body.veiled nav.tabs { filter: blur(18px); }
       case "acct-joincode":
         title = "إضافة جهاز";
         if (m.code) {
-          body = `<p class="small" style="margin:0">على الجهاز الجديد: افتح ميزانيتي ← المزيد ← «ربط هذا الجهاز»، واكتب هذا الرمز ثم رمزك السري.</p>
+          body = `<p class="small" style="margin:0">على الجهاز الجديد: افتح ميزانيتي ← الإعدادات ⚙ ← «ربط هذا الجهاز»، واكتب هذا الرمز ثم رمزك السري.</p>
           <div class="bigcode" dir="ltr">${esc(m.code)}</div><p class="small muted" style="margin:0">صالح لمدة 15 دقيقة ولمرة واحدة.</p>`;
         } else {
           body = `<p class="small muted" style="margin:0">ستحصل على رمز مؤقت تكتبه على الجهاز الجديد.</p>${pinField("a-pin", "الرمز السري")}`;
@@ -2165,17 +2174,20 @@ body.veiled .wrap, body.veiled nav.tabs { filter: blur(18px); }
         body = '<p class="small" style="margin:0">تتوقف المزامنة على هذا الجهاز ويُلغى قفله. تبقى بياناته عليه، وتبقى نسختها على الخادم وعلى أجهزتك الأخرى.</p>';
         button = "تسجيل الخروج";
         break;
-      case "acct-link":
-        title = "ربط رسائل الآيفون";
+      case "acct-link": {
+        const en = Device.get("guideLang") === "en", again2 = (state.link || {}).linked;
+        title = en ? "Connect bank SMS from the iPhone" : "ربط رسائل الآيفون";
+        const lang = `<button type="button" class="btn ghost small-btn" data-act="guide-lang" style="justify-self:start">${en ? "العربية" : "English"}</button>`;
         if (m.token) {
-          body = linkGuide(m.token);
-          button = "تم";
-          secondary = `<button type="button" class="btn ghost" data-act="link-test">تجربة الرابط</button>`;
+          body = lang + (en ? linkGuideEn(m.token) : linkGuide(m.token));
+          button = en ? "Done" : "تم";
+          secondary = `<button type="button" class="btn ghost" data-act="link-test">${en ? "Test the link" : "تجربة الرابط"}</button>`;
         } else {
-          body = `<p class="small muted" style="margin:0">ستحصل على مفتاح يضعه اختصار الآيفون مع كل رسالة. المفتاح يضيف رسائل فقط ولا يقرأ شيئاً من بياناتك.${(state.link || {}).linked ? " إنشاء مفتاح جديد يوقف القديم." : ""}</p>${pinField("a-pin", "الرمز السري")}`;
-          button = "إنشاء المفتاح";
+          body = lang + (en ? `<div dir="ltr" lang="en" class="ltr"><p class="small muted" style="margin:0">You'll get a key that the iPhone shortcut sends with every bank message. The key can only add messages; it can't read any of the data.${again2 ? " Creating a new key stops the old one." : ""}</p>${pinField("a-pin", "PIN")}</div>` : `<p class="small muted" style="margin:0">ستحصل على مفتاح يضعه اختصار الآيفون مع كل رسالة. المفتاح يضيف رسائل فقط ولا يقرأ شيئاً من بياناتك.${again2 ? " إنشاء مفتاح جديد يوقف القديم." : ""}</p>${pinField("a-pin", "الرمز السري")}`);
+          button = en ? "Create the key" : "إنشاء المفتاح";
         }
         break;
+      }
       case "acct-unlink":
         title = "إيقاف ربط الآيفون";
         body = `<p class="small" style="margin:0">لن يقبل الخادم رسائل من الاختصار بعد الآن، حتى تنشئ مفتاحاً جديداً.</p>${pinField("a-pin", "الرمز السري")}`;
@@ -2210,15 +2222,33 @@ body.veiled .wrap, body.veiled nav.tabs { filter: blur(18px); }
     <div class="bigcode small-code" dir="ltr">${esc(token)}</div><div class="btns">${copyBtn(token, "نسخ المفتاح")}${copyBtn(url, "نسخ الرابط")}</div>
     <ol class="steps">
       <li>احفظ أسماء البنوك كجهات اتصال: افتح رسالة من البنك ← اضغط اسم المرسل (مثل AlRajhiBank) ← «إنشاء جهة اتصال جديدة». كرر ذلك لكل بنك.</li>
-      <li>افتح تطبيق <b>الاختصارات</b> ← «الأتمتة» ← «+» ← <b>«رسالة»</b>.</li>
-      <li>في «المرسل» اختر جهات البنوك التي حفظتها، ثم <b>«تشغيل فوراً»</b>، ثم «التالي».</li>
-      <li>اختر «اختصار فارغ جديد» وأضف إجراء <b>«الحصول على محتويات URL»</b>:
+      <li>افتح تطبيق <b>الاختصارات</b> وأنشئ أتمتة لنوع <b>«رسالة»</b>:
+        <ul><li>iOS 27: اختصار جديد ← «الأتمتة» ← «رسالة».</li><li>iOS 26: تبويب «الأتمتة» ← «+» ← «رسالة».</li></ul></li>
+      <li>في «المرسل» اختر جهات البنوك التي حفظتها، واجعلها تعمل دون سؤال («تشغيل فوراً»، وفي الخصوصية «السماح بالتشغيل عند القفل»).</li>
+      <li>أضف إجراء <b>«الحصول على محتويات URL»</b> ثم «إظهار المزيد»:
         <ul><li>الرابط: <span dir="ltr">${esc(url)}</span></li><li>الطريقة: <b>POST</b> · نص الطلب: <b>JSON</b></li>
-        <li>أضف ثلاثة حقول نصية: <span dir="ltr">key</span> = المفتاح، و<span dir="ltr">text</span> = «مُدخل الاختصار» ← المحتوى، و<span dir="ltr">sender</span> = «مُدخل الاختصار» ← المرسل.</li></ul></li>
+        <li>أضف ثلاثة حقول نصية: <span dir="ltr">key</span> = المفتاح، و<span dir="ltr">text</span> = «مُدخل الاختصار»، و<span dir="ltr">sender</span> = «مُدخل الاختصار» ثم اضغط عليه واختر «المرسل». إن لم يظهر «المرسل» فاكتب اسم البنك (مثل <span dir="ltr">AlRajhiBank</span>) واعمل أتمتة لكل بنك.</li></ul></li>
       <li>أضف إجراء <b>«إظهار الإشعار»</b> ونصه «محتويات URL»، لتعرف ما أُضيف.</li>
-      <li>إن سألك الآيفون عن السماح بالاتصال بالرابط، اختر «السماح دائماً».</li>
+      <li>شغّله مرة بزر التشغيل. إن سألك الآيفون عن السماح بالاتصال بالرابط، اختر «السماح دائماً»، ويجب أن ترى «الرابط يعمل ✓».</li>
     </ol>
     <p class="small muted" style="margin:0">رموز التحقق والعروض ورسائل الأشخاص تُتجاهل، والرسالة المكررة تُحفظ مرة واحدة، وما لا يتضح يصلك «للمراجعة».</p>`;
+  }
+  function linkGuideEn(token) {
+    const url = APP_URL() + "/api/ingest";
+    return `<div dir="ltr" lang="en" class="ltr"><p class="small" style="margin:0"><b>Your key</b> (shown once, copy it now):</p>
+    <div class="bigcode small-code">${esc(token)}</div><div class="btns">${copyBtn(token, "Copy the key")}${copyBtn(url, "Copy the link")}</div>
+    <ol class="steps">
+      <li>Save each bank as a contact: open one of its messages, tap the sender's name (for example AlRajhiBank), then <b>Create New Contact</b>. Repeat for every bank.</li>
+      <li>Open the <b>Shortcuts</b> app and start a <b>Message</b> automation:
+        <ul><li>iOS 27: new shortcut → <b>Automation</b> → <b>Message</b></li><li>iOS 26: <b>Automation</b> tab → <b>+</b> → <b>Message</b></li></ul></li>
+      <li>Under <b>Sender</b>, choose the bank contacts you saved. Set it to run without asking (<b>Run Immediately</b>, and under Privacy <b>Allow Running When Locked</b>).</li>
+      <li>Add the action <b>Get Contents of URL</b>, then tap <b>Show More</b>:
+        <ul><li>URL: ${esc(url)}</li><li>Method: <b>POST</b>. Request Body: <b>JSON</b></li>
+        <li>Add three <b>Text</b> fields:<br><b>key</b> = your key<br><b>text</b> = Shortcut Input<br><b>sender</b> = Shortcut Input, then tap it and choose <b>Sender</b>. If Sender isn't offered, type the bank's name (for example AlRajhiBank) and make one automation per bank.</li></ul></li>
+      <li>Add the action <b>Show Notification</b> with <b>Contents of URL</b> as its text, to see what was added.</li>
+      <li>Run it once with the play button. If the iPhone asks to connect to the address, choose <b>Always Allow</b>. You should see “الرابط يعمل ✓”, which means the link works.</li>
+    </ol>
+    <p class="small muted" style="margin:0">Codes (OTP), offers and personal messages are ignored. The same message is added only once. Anything unclear waits under «للمراجعة» (for review) on the home screen.</p></div>`;
   }
   function inboxItem(it) {
     const p = it.parsed || {}, foreign = p.currency && p.currency !== "SAR";
@@ -2229,7 +2259,7 @@ body.veiled .wrap, body.veiled nav.tabs { filter: blur(18px); }
     <div class="raw" dir="auto">${esc(it.raw || "")}</div>
     <div class="btns"><button type="button" class="btn small-btn" data-act="inbox-add" data-id="${esc(it.id)}">إضافة</button><button type="button" class="btn ghost small-btn" data-act="inbox-drop" data-id="${esc(it.id)}" style="color:var(--bad)">حذف</button></div></div>`;
   }
-  var ALREADY = "الحساب مُعدّ من قبل. لربط هذا الجهاز: من جهازك المرتبط المزيد ← «إضافة جهاز»، واكتب هنا الرمز الذي يظهر.";
+  var ALREADY = "الحساب مُعدّ من قبل. لربط هذا الجهاز: من جهازك المرتبط الإعدادات ⚙ ← «إضافة جهاز»، واكتب هنا الرمز الذي يظهر.";
   function switchForm(m, kind, note) {
     m.kind = kind;
     m.note = note;
@@ -2418,6 +2448,10 @@ body.veiled .wrap, body.veiled nav.tabs { filter: blur(18px); }
         });
         return true;
       }
+      case "guide-lang":
+        Device.set({ guideLang: Device.get("guideLang") === "en" ? "ar" : "en" });
+        rerender();
+        return true;
       case "link-test": {
         const key = m && m.token;
         fetch("/api/ingest", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ key, text: "" }) }).then((r) => r.text()).then((t) => toast(t || "الرابط يعمل"), () => toast("لا يوجد اتصال بالإنترنت"));
@@ -2529,6 +2563,245 @@ body.veiled .wrap, body.veiled nav.tabs { filter: blur(18px); }
     if (!Lock.enabled()) state.locked = false;
   }
 
+  // src/core/backup.js
+  var plain = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+  var arr = (v) => Array.isArray(v) ? v : [];
+  var str = (v, max) => (typeof v === "string" ? v : typeof v === "number" && isFinite(v) ? String(v) : "").slice(0, max || 200);
+  var num = (v) => typeof v === "number" ? v : typeof v === "string" && v.trim() ? Number(v) : NaN;
+  var pos = (v) => {
+    const n = num(v);
+    return n > 0 && n < 1e9 ? n : 0;
+  };
+  var int = (v, lo, hi, d) => {
+    const n = Math.floor(num(v));
+    return n >= lo && n <= hi ? n : d;
+  };
+  var clamp = (v, lo, hi, d) => {
+    const n = Math.floor(num(v));
+    return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d;
+  };
+  var p2 = (n) => String(n).padStart(2, "0");
+  var dt = (v) => {
+    const m = typeof v === "string" ? v.trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2}):(\d{2}))?/) : null;
+    if (!m) return "";
+    const mo = +m[2], d = +m[3], hh = +(m[4] || 0), mi = +(m[5] || 0);
+    return mo >= 1 && mo <= 12 && d >= 1 && d <= 31 && hh <= 23 && mi <= 59 ? m[1] + "-" + p2(mo) + "-" + p2(d) + "T" + p2(hh) + ":" + p2(mi) : "";
+  };
+  var ym = (v) => {
+    const m = typeof v === "string" ? v.trim().match(/^(\d{4})-(\d{1,2})(?:-\d{1,2}(?:T.*)?)?$/) : null;
+    return m && +m[2] >= 1 && +m[2] <= 12 ? m[1] + "-" + p2(+m[2]) : "";
+  };
+  var noted = (x) => str(x.note, 200) ? { note: str(x.note, 200) } : {};
+  var cur = (v) => v === "EGP" ? "EGP" : "SAR";
+  var id = (v) => str(v, 64).trim();
+  var LINE_TYPES = ["Needs", "Wants", "Goals", "Safe"];
+  var TXN_TYPES = ["expense", "income", "internal"];
+  var r22 = (n) => Math.round(n * 100) / 100;
+  function strMap(v, maxVal, test) {
+    const out = {};
+    if (!plain(v)) return out;
+    for (const [k, x] of Object.entries(v)) {
+      if (typeof x !== "string" || k === "__proto__" || k.length > 120) continue;
+      if (test && !test(x)) continue;
+      out[k] = x.slice(0, maxVal || 120);
+    }
+    return out;
+  }
+  function marks(v) {
+    const out = {};
+    if (!plain(v)) return out;
+    for (const [pk, m] of Object.entries(v)) {
+      if (!ym(pk) || !plain(m)) continue;
+      const inner = {};
+      for (const [k, x] of Object.entries(m)) if (k !== "__proto__" && k.length <= 120) inner[k] = x === true;
+      out[pk] = inner;
+    }
+    return out;
+  }
+  var uniqueBy = (list, key) => {
+    const seen = /* @__PURE__ */ new Set();
+    return list.filter((x) => x && !seen.has(x[key]) && seen.add(x[key]));
+  };
+  function cleanTxn(t) {
+    if (!plain(t) || t.sample) return null;
+    const tid = id(t.id), date = dt(t.date), amount = pos(t.amount);
+    if (!tid || !date || !amount || !TXN_TYPES.includes(t.type)) return null;
+    const out = { id: tid, type: t.type, amount: r22(amount), cur: cur(t.cur), orig: pos(t.orig) || r22(amount), date };
+    for (const k of ["cat", "merchant", "method", "wallet", "note", "source", "hash", "bank", "via", "sender", "reimbOf"]) {
+      if (typeof t[k] === "string") out[k] = t[k].slice(0, k === "merchant" || k === "note" ? 300 : 120);
+    }
+    if (typeof t.line === "string") out.line = t.line.slice(0, 120);
+    if (typeof t.raw === "string") out.raw = t.raw.slice(0, 600);
+    if (ym(t.bm)) out.bm = ym(t.bm);
+    else if (t.bm === "") out.bm = "";
+    if (pos(t.rate)) out.rate = pos(t.rate);
+    if (typeof t.addedAt === "string") out.addedAt = t.addedAt.slice(0, 30);
+    const splits = arr(t.splits).filter(plain).map((sp) => ({ line: str(sp.line, 120), amt: r22(pos(sp.amt)), note: str(sp.note, 200) })).filter((sp) => sp.amt > 0);
+    if (splits.length) out.splits = splits;
+    if (t.reimb === true) out.reimb = true;
+    else if (plain(t.reimb)) out.reimb = { from: str(t.reimb.from, 80) || "الشركة", amt: pos(t.reimb.amt) || out.orig };
+    const got = arr(t.reimbGot).filter(plain).map((g) => ({ d: dt(g.d) || date, a: pos(g.a), ...typeof g.tx === "string" ? { tx: id(g.tx) } : {} })).filter((g) => g.a > 0);
+    if (got.length) out.reimbGot = got;
+    return out;
+  }
+  function cleanLine(l) {
+    if (!plain(l)) return null;
+    const k = str(l.k, 120).trim(), s = str(l.s, 60).trim(), n = str(l.n, 80).trim();
+    if (!k || !s || !n) return null;
+    const out = { k, s, n, t: LINE_TYPES.includes(l.t) ? l.t : "Needs", p: pos(l.p), cur: cur(l.cur) };
+    if (out.cur === "EGP" && l.pe != null) out.pe = pos(l.pe);
+    const every = int(l.every, 2, 24, 0);
+    if (every && ym(l.from)) {
+      out.every = every;
+      out.from = ym(l.from);
+    }
+    if (ym(l.only)) out.only = ym(l.only);
+    return { ...out, ...noted(l) };
+  }
+  function cleanWallet(w) {
+    if (!plain(w)) return null;
+    const wid = id(w.id), n = str(w.n, 40).trim();
+    if (!wid || !n) return null;
+    const out = { id: wid, n, cur: cur(w.cur), open: isFinite(num(w.open)) ? num(w.open) : 0, budget: w.budget !== false };
+    if (dt(w.asof)) out.asof = dt(w.asof);
+    return out;
+  }
+  function cleanDebt(x) {
+    if (!plain(x)) return null;
+    const did = id(x.id), name = str(x.name, 80).trim();
+    if (!did || !name) return null;
+    const amount = isFinite(num(x.amount)) ? Math.max(0, num(x.amount)) : 0;
+    const out = {
+      id: did,
+      dir: x.dir === "owed" ? "owed" : "owe",
+      name,
+      amount,
+      orig: pos(x.orig) || amount,
+      asof: dt(x.asof),
+      cur: cur(x.cur),
+      note: str(x.note, 200),
+      line: str(x.line, 120),
+      pays: arr(x.pays).filter(plain).map((p) => ({ id: id(p.id) || "p", date: dt(p.date), amount: pos(p.amount) })).filter((p) => p.date && p.amount)
+    };
+    if (x.kind === "card") out.kind = "card";
+    const due = arr(x.due).filter((d) => Array.isArray(d) && ym(d[0]) && pos(d[1])).map((d) => [ym(d[0]), pos(d[1])]);
+    if (due.length) out.due = due;
+    return out;
+  }
+  function cleanJam(j) {
+    if (!plain(j)) return null;
+    const jid = id(j.id), name = str(j.name, 80).trim(), turns = clamp(j.turns, 0, 120, 0);
+    if (!jid || !name || !pos(j.monthly) || !turns || !ym(j.start)) return null;
+    return {
+      id: jid,
+      name,
+      monthly: pos(j.monthly),
+      cur: cur(j.cur),
+      turns,
+      myTurn: clamp(j.myTurn, 1, turns, 1),
+      start: ym(j.start),
+      payout: pos(j.payout) || null,
+      askPayout: j.askPayout === true,
+      line: str(j.line, 120),
+      received: j.received === true,
+      day: clamp(j.day, 1, 31, 1),
+      ...j.skipMine === true ? { skipMine: true } : {},
+      ...noted(j)
+    };
+  }
+  function cleanBill(b) {
+    if (!plain(b)) return null;
+    const bid = id(b.id), name = str(b.name, 80).trim();
+    if (!bid || !name || !pos(b.amount)) return null;
+    const out = { id: bid, name, amount: pos(b.amount), cur: cur(b.cur), day: clamp(b.day, 1, 31, 1), line: str(b.line, 120) };
+    const left = int(b.left, 1, 600, 0);
+    if (left && ym(b.from)) {
+      out.left = left;
+      out.from = ym(b.from);
+    }
+    const every = int(b.every, 2, 24, 0);
+    if (every && ym(b.from)) {
+      out.every = every;
+      out.from = ym(b.from);
+    }
+    if (ym(b.only)) out.only = ym(b.only);
+    return { ...out, ...noted(b) };
+  }
+  function cleanGoal(g) {
+    if (!plain(g)) return null;
+    const gid = id(g.id), name = str(g.name, 80).trim();
+    if (!gid || !name || !pos(g.target)) return null;
+    return { id: gid, name, target: pos(g.target), cur: cur(g.cur), saved: isFinite(num(g.saved)) ? Math.max(0, num(g.saved)) : 0, deadline: ym(g.deadline), ...noted(g) };
+  }
+  function cleanProfile(p) {
+    if (!plain(p)) return null;
+    const rateEgp = pos(p.rates && p.rates.EGP) || pos(p.egpRate);
+    const out = {
+      startDay: clamp(p.startDay, 1, 28, 1),
+      digits: p.digits === "arab" ? "arab" : "latn",
+      earlySalary: p.earlySalary !== false,
+      rules: strMap(p.rules, 40),
+      lineRules: strMap(p.lineRules, 120),
+      planIncome: pos(p.planIncome),
+      lines: uniqueBy(arr(p.lines).map(cleanLine), "k"),
+      wallets: uniqueBy(arr(p.wallets).map(cleanWallet), "id"),
+      debts: uniqueBy(arr(p.debts).map(cleanDebt), "id"),
+      jams: uniqueBy(arr(p.jams).map(cleanJam), "id"),
+      bills: uniqueBy(arr(p.bills).map(cleanBill), "id"),
+      goals: uniqueBy(arr(p.goals).map(cleanGoal), "id"),
+      paid: marks(p.paid),
+      dist: marks(p.dist),
+      surplus: pos(p.surplus),
+      surplusAuto: p.surplusAuto === true,
+      surplusDebt: id(p.surplusDebt),
+      meSec: str(p.meSec, 60).trim() || "شخصي",
+      // Icons are shown as markup: short plain text (an emoji) only.
+      secIcons: strMap(p.secIcons, 8, (x) => x.length <= 8 && !/[<>&"'\\]/.test(x))
+    };
+    if (rateEgp) out.rates = { EGP: rateEgp };
+    const esd = clamp(p.earlySalaryDays, 1, 15, 0);
+    if (esd) out.earlySalaryDays = esd;
+    if (p.plan && plain(p.plan) && !out.lines.length) out.plan = Object.fromEntries(Object.entries(p.plan).filter(([, v]) => pos(v)).map(([k, v]) => [str(k, 120), pos(v)]));
+    return ensureProfile(out);
+  }
+  function readBackup(text) {
+    let d;
+    try {
+      d = JSON.parse(text);
+    } catch (e) {
+      throw new Error("الملف ليس نسخة احتياطية صالحة");
+    }
+    if (!plain(d) || d.app !== "mizaniyati" || !plain(d.months)) throw new Error("هذا الملف ليس نسخة احتياطية من ميزانيتي");
+    const txns = [], ids = /* @__PURE__ */ new Set();
+    let skipped = 0;
+    for (const list of Object.values(d.months)) {
+      for (const t of arr(list)) {
+        const c = cleanTxn(t);
+        if (c && !ids.has(c.id)) {
+          ids.add(c.id);
+          txns.push(c);
+        } else if (!(plain(t) && t.sample)) skipped++;
+      }
+    }
+    const profile = Number(d.v) >= 2 && plain(d.profile) ? cleanProfile(d.profile) : null;
+    const last = txns.reduce((m, t) => t.date > m ? t.date : m, "");
+    return { at: str(d.at, 40), txns, skipped, profile, last };
+  }
+  function backupDiff(current, b) {
+    const byId = new Map(current.map((t) => [t.id, t])), hashes = new Set(current.map((t) => t.hash).filter(Boolean));
+    const add = [], update = [];
+    let same = 0;
+    for (const t of b.txns) {
+      const have = byId.get(t.id);
+      if (have) {
+        if (rowHash(cleanTxn(have) || have) === rowHash(t)) same++;
+        else update.push(t);
+      } else if (t.hash && hashes.has(t.hash)) same++;
+      else add.push(t);
+    }
+    return { add, update, same };
+  }
+
   // src/app/views/sheet.js
   var curSel = (id2, v) => `<select id="${id2}"><option value="SAR" ${v !== "EGP" ? "selected" : ""}>ريال</option><option value="EGP" ${v === "EGP" ? "selected" : ""}>جنيه</option></select>`;
   var fld = (id2, label, val3, extra) => `<div class="field"><label for="${id2}">${label}</label><input id="${id2}" type="text" ${extra || ""} value="${esc(val3 ?? "")}"></div>`;
@@ -2588,13 +2861,17 @@ body.veiled .wrap, body.veiled nav.tabs { filter: blur(18px); }
       title = "إضافة مبلغ إلى «" + g.name + "»";
       body = fld("m-amount", "المبلغ (" + CUR_AR[g.cur] + ")", "", 'inputmode="decimal"');
     } else if (m.kind === "restore") {
-      const b = m.backup, have = new Set(realTxns().map((t) => t.id)), fresh = b.txns.filter((t) => !have.has(t.id)).length;
+      const b = m.backup, now = realTxns(), d = backupDiff(now, b);
+      const day = (s, y) => fmtDate(parseIso(s), { day: "numeric", month: "long", ...y ? { year: "numeric" } : {} });
+      const oldDays = b.last ? Math.floor((Date.now() - parseIso(b.last)) / 864e5) : 0;
       const at = b.at && !isNaN(Date.parse(b.at)) ? fmtDate(new Date(b.at), { day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit" }) : "";
       const pf = b.profile, count = (n, one, many) => fmt(n, 0) + " " + (n === 1 ? one : many);
       title = "استعادة نسخة احتياطية";
       body = `<p class="small muted" style="margin:0">${at ? "نسخة بتاريخ " + esc(at) + ". " : ""}لن يتغير شيء قبل أن تضغط «استعادة».</p>
         <ul class="restore">
-          <li>العمليات في الملف: <b class="num">${fmt(b.txns.length, 0)}</b> — الجديدة منها: <b class="num">${fmt(fresh, 0)}</b>${b.txns.length - fresh ? " (الباقي موجود عندك أصلاً ولن يتكرر)" : ""}</li>
+          <li>العمليات في الملف: <b class="num">${fmt(b.txns.length, 0)}</b>${b.last ? "، آخرها بتاريخ <b>" + esc(day(b.last, true)) + "</b>" : ""}</li>
+          ${oldDays > 7 ? `<li class="delta-up">⚠ آخر عملية فيه قبل ${fmt(oldDays, 0)} يوماً، فلن يظهر ما سُجّل بعدها. إن كنت تنقل بياناتك الآن، فاحفظ نسخة جديدة من التطبيق القديم واستعدها بدلاً من هذا الملف.</li>` : ""}
+          <li>الجديدة: <b class="num">${fmt(d.add.length, 0)}</b>${d.update.length ? ' · ستُحدَّث بما في الملف: <b class="num">' + fmt(d.update.length, 0) + "</b>" : ""}${d.same ? ' · موجودة كما هي: <b class="num">' + fmt(d.same, 0) + "</b>" : ""}. سيصبح عدد العمليات <b class="num">${fmt(now.length + d.add.length, 0)}</b>.</li>
           ${b.skipped ? `<li class="delta-up">⚠ ${count(b.skipped, "سطر غير صالح سيُتجاهل", "أسطر غير صالحة ستُتجاهل")}</li>` : ""}
           ${pf ? `<li>ستُستبدل الخطة والإعدادات بما في الملف: ${count(pf.lines.length, "بند", "بنود")}، ${count(pf.wallets.length, "محفظة", "محافظ")}، ${count(pf.debts.length, "دين", "ديون")}، ${count(pf.bills.length, "التزام", "التزامات")}، ${count(pf.jams.length, "جمعية", "جمعيات")}، ${count(pf.goals.length, "هدف", "أهداف")}.</li>` : "<li>الملف لا يحتوي على الخطة والإعدادات — ستُضاف العمليات فقط.</li>"}
         </ul>`;
@@ -2732,213 +3009,6 @@ body.veiled .wrap, body.veiled nav.tabs { filter: blur(18px); }
     };
   }
 
-  // src/core/backup.js
-  var plain = (v) => !!v && typeof v === "object" && !Array.isArray(v);
-  var arr = (v) => Array.isArray(v) ? v : [];
-  var str = (v, max) => (typeof v === "string" ? v : typeof v === "number" && isFinite(v) ? String(v) : "").slice(0, max || 200);
-  var num = (v) => typeof v === "number" ? v : typeof v === "string" && v.trim() ? Number(v) : NaN;
-  var pos = (v) => {
-    const n = num(v);
-    return n > 0 && n < 1e9 ? n : 0;
-  };
-  var int = (v, lo, hi, d) => {
-    const n = Math.floor(num(v));
-    return n >= lo && n <= hi ? n : d;
-  };
-  var dt = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v) ? v.slice(0, 16) : "";
-  var ym = (v) => typeof v === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(v) ? v : "";
-  var cur = (v) => v === "EGP" ? "EGP" : "SAR";
-  var id = (v) => str(v, 64).trim();
-  var LINE_TYPES = ["Needs", "Wants", "Goals", "Safe"];
-  var TXN_TYPES = ["expense", "income", "internal"];
-  var r22 = (n) => Math.round(n * 100) / 100;
-  function strMap(v, maxVal, test) {
-    const out = {};
-    if (!plain(v)) return out;
-    for (const [k, x] of Object.entries(v)) {
-      if (typeof x !== "string" || k === "__proto__" || k.length > 120) continue;
-      if (test && !test(x)) continue;
-      out[k] = x.slice(0, maxVal || 120);
-    }
-    return out;
-  }
-  function marks(v) {
-    const out = {};
-    if (!plain(v)) return out;
-    for (const [pk, m] of Object.entries(v)) {
-      if (!ym(pk) || !plain(m)) continue;
-      const inner = {};
-      for (const [k, x] of Object.entries(m)) if (k !== "__proto__" && k.length <= 120) inner[k] = x === true;
-      out[pk] = inner;
-    }
-    return out;
-  }
-  var uniqueBy = (list, key) => {
-    const seen = /* @__PURE__ */ new Set();
-    return list.filter((x) => x && !seen.has(x[key]) && seen.add(x[key]));
-  };
-  function cleanTxn(t) {
-    if (!plain(t) || t.sample) return null;
-    const tid = id(t.id), date = dt(t.date), amount = pos(t.amount);
-    if (!tid || !date || !amount || !TXN_TYPES.includes(t.type)) return null;
-    const out = { id: tid, type: t.type, amount: r22(amount), cur: cur(t.cur), orig: pos(t.orig) || r22(amount), date };
-    for (const k of ["cat", "merchant", "method", "wallet", "note", "source", "hash", "bank", "via", "reimbOf"]) {
-      if (typeof t[k] === "string") out[k] = t[k].slice(0, k === "merchant" || k === "note" ? 300 : 120);
-    }
-    if (typeof t.line === "string") out.line = t.line.slice(0, 120);
-    if (typeof t.raw === "string") out.raw = t.raw.slice(0, 600);
-    if (ym(t.bm)) out.bm = t.bm;
-    if (pos(t.rate)) out.rate = pos(t.rate);
-    if (typeof t.addedAt === "string") out.addedAt = t.addedAt.slice(0, 30);
-    const splits = arr(t.splits).filter(plain).map((sp) => ({ line: str(sp.line, 120), amt: r22(pos(sp.amt)), note: str(sp.note, 200) })).filter((sp) => sp.amt > 0);
-    if (splits.length) out.splits = splits;
-    if (t.reimb === true) out.reimb = true;
-    else if (plain(t.reimb)) out.reimb = { from: str(t.reimb.from, 80) || "الشركة", amt: pos(t.reimb.amt) || out.orig };
-    const got = arr(t.reimbGot).filter(plain).map((g) => ({ d: dt(g.d) || date, a: pos(g.a), ...typeof g.tx === "string" ? { tx: id(g.tx) } : {} })).filter((g) => g.a > 0);
-    if (got.length) out.reimbGot = got;
-    return out;
-  }
-  function cleanLine(l) {
-    if (!plain(l)) return null;
-    const k = str(l.k, 120).trim(), s = str(l.s, 60).trim(), n = str(l.n, 80).trim();
-    if (!k || !s || !n) return null;
-    const out = { k, s, n, t: LINE_TYPES.includes(l.t) ? l.t : "Needs", p: pos(l.p), cur: cur(l.cur) };
-    if (out.cur === "EGP" && l.pe != null) out.pe = pos(l.pe);
-    const every = int(l.every, 2, 24, 0);
-    if (every && ym(l.from)) {
-      out.every = every;
-      out.from = l.from;
-    }
-    if (ym(l.only)) out.only = l.only;
-    return out;
-  }
-  function cleanWallet(w) {
-    if (!plain(w)) return null;
-    const wid = id(w.id), n = str(w.n, 40).trim();
-    if (!wid || !n) return null;
-    const out = { id: wid, n, cur: cur(w.cur), open: isFinite(num(w.open)) ? num(w.open) : 0, budget: w.budget !== false };
-    if (dt(w.asof)) out.asof = dt(w.asof);
-    return out;
-  }
-  function cleanDebt(x) {
-    if (!plain(x)) return null;
-    const did = id(x.id), name = str(x.name, 80).trim();
-    if (!did || !name) return null;
-    const amount = isFinite(num(x.amount)) ? Math.max(0, num(x.amount)) : 0;
-    const out = {
-      id: did,
-      dir: x.dir === "owed" ? "owed" : "owe",
-      name,
-      amount,
-      orig: pos(x.orig) || amount,
-      asof: dt(x.asof),
-      cur: cur(x.cur),
-      note: str(x.note, 200),
-      line: str(x.line, 120),
-      pays: arr(x.pays).filter(plain).map((p) => ({ id: id(p.id) || "p", date: dt(p.date), amount: pos(p.amount) })).filter((p) => p.date && p.amount)
-    };
-    if (x.kind === "card") out.kind = "card";
-    const due = arr(x.due).filter((d) => Array.isArray(d) && ym(d[0]) && pos(d[1])).map((d) => [d[0], pos(d[1])]);
-    if (due.length) out.due = due;
-    return out;
-  }
-  function cleanJam(j) {
-    if (!plain(j)) return null;
-    const jid = id(j.id), name = str(j.name, 80).trim(), turns = int(j.turns, 1, 120, 0);
-    if (!jid || !name || !pos(j.monthly) || !turns || !ym(j.start)) return null;
-    return {
-      id: jid,
-      name,
-      monthly: pos(j.monthly),
-      cur: cur(j.cur),
-      turns,
-      myTurn: int(j.myTurn, 1, turns, 1),
-      start: j.start,
-      payout: pos(j.payout) || null,
-      askPayout: j.askPayout === true,
-      line: str(j.line, 120),
-      received: j.received === true,
-      day: int(j.day, 1, 28, 1),
-      ...j.skipMine === true ? { skipMine: true } : {}
-    };
-  }
-  function cleanBill(b) {
-    if (!plain(b)) return null;
-    const bid = id(b.id), name = str(b.name, 80).trim();
-    if (!bid || !name || !pos(b.amount)) return null;
-    const out = { id: bid, name, amount: pos(b.amount), cur: cur(b.cur), day: int(b.day, 1, 28, 1), line: str(b.line, 120) };
-    const left = int(b.left, 1, 600, 0);
-    if (left && ym(b.from)) {
-      out.left = left;
-      out.from = b.from;
-    }
-    const every = int(b.every, 2, 24, 0);
-    if (every && ym(b.from)) {
-      out.every = every;
-      out.from = b.from;
-    }
-    return out;
-  }
-  function cleanGoal(g) {
-    if (!plain(g)) return null;
-    const gid = id(g.id), name = str(g.name, 80).trim();
-    if (!gid || !name || !pos(g.target)) return null;
-    return { id: gid, name, target: pos(g.target), cur: cur(g.cur), saved: isFinite(num(g.saved)) ? Math.max(0, num(g.saved)) : 0, deadline: ym(g.deadline) };
-  }
-  function cleanProfile(p) {
-    if (!plain(p)) return null;
-    const rateEgp = pos(p.rates && p.rates.EGP) || pos(p.egpRate);
-    const out = {
-      startDay: int(p.startDay, 1, 28, 1),
-      digits: p.digits === "arab" ? "arab" : "latn",
-      earlySalary: p.earlySalary !== false,
-      rules: strMap(p.rules, 40),
-      lineRules: strMap(p.lineRules, 120),
-      planIncome: pos(p.planIncome),
-      lines: uniqueBy(arr(p.lines).map(cleanLine), "k"),
-      wallets: uniqueBy(arr(p.wallets).map(cleanWallet), "id"),
-      debts: uniqueBy(arr(p.debts).map(cleanDebt), "id"),
-      jams: uniqueBy(arr(p.jams).map(cleanJam), "id"),
-      bills: uniqueBy(arr(p.bills).map(cleanBill), "id"),
-      goals: uniqueBy(arr(p.goals).map(cleanGoal), "id"),
-      paid: marks(p.paid),
-      dist: marks(p.dist),
-      surplus: pos(p.surplus),
-      surplusAuto: p.surplusAuto === true,
-      surplusDebt: id(p.surplusDebt),
-      meSec: str(p.meSec, 60).trim() || "شخصي",
-      // Icons are shown as markup: short plain text (an emoji) only.
-      secIcons: strMap(p.secIcons, 8, (x) => x.length <= 8 && !/[<>&"'\\]/.test(x))
-    };
-    if (rateEgp) out.rates = { EGP: rateEgp };
-    const esd = int(p.earlySalaryDays, 1, 15, 0);
-    if (esd) out.earlySalaryDays = esd;
-    if (p.plan && plain(p.plan) && !out.lines.length) out.plan = Object.fromEntries(Object.entries(p.plan).filter(([, v]) => pos(v)).map(([k, v]) => [str(k, 120), pos(v)]));
-    return ensureProfile(out);
-  }
-  function readBackup(text) {
-    let d;
-    try {
-      d = JSON.parse(text);
-    } catch (e) {
-      throw new Error("الملف ليس نسخة احتياطية صالحة");
-    }
-    if (!plain(d) || d.app !== "mizaniyati" || !plain(d.months)) throw new Error("هذا الملف ليس نسخة احتياطية من ميزانيتي");
-    const txns = [], ids = /* @__PURE__ */ new Set();
-    let skipped = 0;
-    for (const list of Object.values(d.months)) {
-      for (const t of arr(list)) {
-        const c = cleanTxn(t);
-        if (c && !ids.has(c.id)) {
-          ids.add(c.id);
-          txns.push(c);
-        } else if (!(plain(t) && t.sample)) skipped++;
-      }
-    }
-    const profile = Number(d.v) >= 2 && plain(d.profile) ? cleanProfile(d.profile) : null;
-    return { at: str(d.at, 40), txns, skipped, profile };
-  }
-
   // src/app/actions.js
   var val2 = (id2) => $("#" + id2) ? $("#" + id2).value.trim() : "";
   var num2 = (id2) => toNum(val2(id2));
@@ -2992,7 +3062,7 @@ body.veiled .wrap, body.veiled nav.tabs { filter: blur(18px); }
       const patch = { name, monthly, cur: val2("m-cur"), turns, myTurn, start, payout: num2("m-payout") > 0 ? num2("m-payout") : null, askPayout: num2("m-payout") > 0 ? false : !!(m.id && (pr.jams.find((x) => x.id === m.id) || {}).askPayout), line: val2("m-line"), received: $("#m-received") ? $("#m-received").checked : false };
       setProfile({ jams: m.id ? upd("jams", m.id, patch) : [...pr.jams, { id: "j" + uid(), ...patch }] });
     } else if (m.kind === "bill-new" || m.kind === "bill-edit") {
-      const name = val2("m-name"), amount = num2("m-amount"), day = Math.min(28, Math.max(1, parseInt(val2("m-day"), 10) || 1)), left = parseInt(val2("m-left"), 10);
+      const name = val2("m-name"), amount = num2("m-amount"), day = Math.min(31, Math.max(1, parseInt(val2("m-day"), 10) || 1)), left = parseInt(val2("m-left"), 10);
       if (!name || !(amount > 0)) {
         toast("اكتب الاسم والمبلغ");
         return;
@@ -3050,15 +3120,15 @@ body.veiled .wrap, body.veiled nav.tabs { filter: blur(18px); }
       }
       setProfile({ goals: upd("goals", m.id, { saved: r2((g.saved || 0) + a) }) });
     } else if (m.kind === "restore") {
-      let n;
+      let r;
       try {
-        n = applyBackup(m.backup);
+        r = applyBackup(m.backup);
       } catch (e) {
         toast("تعذّرت الاستعادة — لم يتغير شيء");
         return;
       }
       state.modal = null;
-      toast((m.backup.profile ? "تم تحديث الخطة والإعدادات" + (n ? " و" : "") : "") + (n || !m.backup.profile ? "تمت استعادة " + fmt(n, 0) + " عملية" : ""));
+      toast("تمت الاستعادة: " + fmt(r.added, 0) + " عملية جديدة" + (r.updated ? "، و" + fmt(r.updated, 0) + " محدّثة" : "") + " · المجموع " + fmt(realTxns().length, 0));
       render();
       return;
     }
@@ -3234,22 +3304,13 @@ body.veiled .wrap, body.veiled nav.tabs { filter: blur(18px); }
   function applyBackup(b) {
     const before = { profile: state.profile, months: state.months };
     try {
-      const have = new Set(realTxns().map((t) => t.id)), add = b.txns.filter((t) => !have.has(t.id));
-      const months = { ...state.months }, touched = /* @__PURE__ */ new Set();
-      for (const t of add) {
-        const k = monthKey(t.date);
-        if (!touched.has(k)) {
-          months[k] = (months[k] || []).slice();
-          touched.add(k);
-        }
-        months[k].push(t);
-      }
-      touched.forEach((k) => months[k].sort((a, c) => a.date < c.date ? -1 : 1));
+      const { add, update } = backupDiff(realTxns(), b), data = { months: { ...state.months } };
+      for (const t of [...add, ...update]) applyRow(data, "txn", t.id, t);
       const pfKeys = b.profile ? [.../* @__PURE__ */ new Set([...Object.keys(state.profile), ...Object.keys(b.profile)])].map((k) => "pf:" + k) : [];
       if (b.profile) state.profile = b.profile;
-      state.months = months;
-      Store.save([...add.map((t) => "txn:" + t.id), ...pfKeys]);
-      return add.length;
+      state.months = data.months;
+      Store.save([...add, ...update].map((t) => "txn:" + t.id).concat(pfKeys));
+      return { added: add.length, updated: update.length };
     } catch (e) {
       state.profile = before.profile;
       state.months = before.months;
@@ -3910,7 +3971,7 @@ body.veiled .wrap, body.veiled nav.tabs { filter: blur(18px); }
   function banners() {
     let h = "";
     h += inboxBanner() + silenceBanner();
-    if (state.storageFull) h += `<div class="banner bad"><span><b>آخر تعديلاتك لم تُحفظ على هذا الجهاز</b> لأن مساحة التخزين ممتلئة. احفظ نسخة احتياطية من «المزيد» الآن.</span><button class="btn" data-go="settings" style="padding:8px 14px">المزيد</button></div>`;
+    if (state.storageFull) h += `<div class="banner bad"><span><b>آخر تعديلاتك لم تُحفظ على هذا الجهاز</b> لأن مساحة التخزين ممتلئة. احفظ نسخة احتياطية من الإعدادات ⚙ الآن.</span><button class="btn" data-go="settings" style="padding:8px 14px">الإعدادات</button></div>`;
     if (state.migrated) h += `<div class="banner sample"><span><b>تم الانتقال للإصدار الجديد.</b> نُقلت كل عملياتك، ونسخة الإصدار القديم باقية على جهازك كما هي.</span><button class="btn ghost" data-act="dismiss-migrated" style="padding:6px 12px">تمام</button></div>`;
     if (isSample()) h += `<div class="banner sample"><span><b>هذه بيانات توضيحية</b>. ستختفي عند إضافة أول عملية لك.</span><button class="btn" data-go="add" style="padding:8px 14px">أضف أول عملية</button></div>`;
     if (Native && !nativeSmsOn()) h += `<div class="banner sample"><span><b>فعّل قراءة رسائل البنك تلقائياً</b> ليسجّل التطبيق عملياتك بنفسه.</span><button class="btn" data-act="sms-enable" style="padding:8px 14px">تفعيل</button></div>`;
@@ -4131,9 +4192,9 @@ body.veiled .wrap, body.veiled nav.tabs { filter: blur(18px); }
       <div class="hero-head"><span class="eyebrow">${rem >= 0 ? "المتبقي من " + (tt.income ? "الراتب" : "الدخل المخطط") : "صرفت أكثر من الدخل بـ"}</span>
         <span class="pill ${status}">${status === "good" ? "✓" : "⚠"} ${statusTxt}</span></div>
       <div class="big ${rem < 0 ? "neg" : ""}">${money(Math.abs(rem), 0)}</div>
-      <div class="gauge" role="img" aria-label="صرفت ${fmt(frac * 100, 0)}٪ من الدخل">
+      <div class="gauge ${el2.current ? "paced" : ""}" role="img" aria-label="صرفت ${fmt(frac * 100, 0)}٪ من الدخل">
         <div class="fill ${status === "good" ? "" : status}" style="width:${Math.min(100, frac * 100).toFixed(1)}%"></div>
-        ${el2.current ? `<div class="pace" style="inset-inline-start:${(paceFrac * 100).toFixed(1)}%" data-label="المخطط لليوم"></div>` : ""}
+        ${el2.current ? `<div class="pace ${paceFrac < 0.12 ? "at-start" : paceFrac > 0.88 ? "at-end" : ""}" style="inset-inline-start:${(paceFrac * 100).toFixed(1)}%" data-label="المخطط لليوم"></div>` : ""}
       </div>
       <div class="gauge-legend"><span>صرفت <b class="num">${fmt(tt.spent, 0)}</b> من <span class="num">${fmt(base, 0)}</span> ر.س</span><span class="num">${fmt(frac * 100, 0)}٪</span></div>
       ${surplusNote(rem)}
@@ -4167,7 +4228,7 @@ body.veiled .wrap, body.veiled nav.tabs { filter: blur(18px); }
     const orig = owe.reduce((a, x) => a + toSar(x.orig || x.amount, x.cur), 0), now = sumSar(owe);
     return `<button class="card trackmini" data-go="track">
       ${cm.length ? `<div class="tm-row"><span>📋 التزامات الشهر</span><b>${fmt(paid.length, 0)} / ${fmt(cm.length, 0)} مدفوعة</b></div>
-    ${next ? `<div class="tm-sub ${next.late ? "delta-up" : ""}">${next.late ? "⚠ متأخر: " : "التالي: "}${esc(next.name)} · ${amtCur(next.amount, next.cur)} · ${esc(fmtDate(next.due, { day: "numeric", month: "short" }))} · المتبقي ${moneyTxt(left, 0)}</div>` : '<div class="tm-sub delta-down">✓ كل التزامات الشهر مدفوعة</div>'}` : ""}
+    ${next ? `<div class="tm-sub ${next.late ? "delta-up" : ""}">${next.late ? "⚠ متأخر: " : "التالي: "}<bdi>${esc(next.name)}</bdi> · ${amtCur(next.amount, next.cur)} · ${esc(fmtDate(next.due, { day: "numeric", month: "short" }))} · المتبقي ${moneyTxt(left, 0)}</div>` : '<div class="tm-sub delta-down">✓ كل التزامات الشهر مدفوعة</div>'}` : ""}
       ${owe.length ? `<div class="tm-row"><span>⛓ الديون المتبقية</span><b>${moneyTxt(now, 0)}</b></div><span class="bar"><i style="width:${orig ? Math.min(100, (orig - now) / orig * 100).toFixed(1) : 0}%"></i></span>` : ""}
       ${pend ? `<div class="tm-row"><span>↩︎ مبالغ ستُسترد</span><b>${moneyTxt(pend)}</b></div>` : ""}
     </button>`;
@@ -4548,8 +4609,8 @@ body.veiled .wrap, body.veiled nav.tabs { filter: blur(18px); }
 
     <div class="card"><h2>↩︎ مبالغ ستُسترد</h2>
       ${pendR.length ? Object.entries(byFrom).map(([who, items]) => `<div class="rgroup"><div class="tm-row"><b>${esc(who)}</b><b class="num">${moneyTxt(items.reduce((a, x) => a + toSar(x.r.left, x.t.cur), 0))}</b></div>
-      ${items.map(({ t, r }) => `<div class="rowline"><span>${esc(t.merchant || lineName(lineOf(t)) || "—")} <span class="small muted">${esc(fmtDate(parseIso(t.date), { day: "numeric", month: "short" }))}${r.amt < (t.orig ?? t.amount) ? " · من " + amtCur(t.orig ?? t.amount, t.cur) : ""}${r.got ? " · استلمت " + amtCur(r.got, t.cur) : ""}</span></span>
-          <span class="btns tight"><b class="num">${amtCur(r.left, t.cur)}</b><button class="btn small-btn" data-modal="reimb-get" data-id="${esc(t.id)}">استلمت</button></span></div>`).join("")}</div>`).join("") + `<div class="distfoot"><span>الإجمالي</span><b class="num">${moneyTxt(pendR.reduce((a, x) => a + toSar(x.r.left, x.t.cur), 0))}</b></div>` + (doneR.length ? `<details class="rdone"><summary class="small muted">تم استلامه (${doneR.length}) — للتراجع</summary>${doneR.map(({ t, r }) => `<div class="rowline"><span>${esc(t.merchant || lineName(lineOf(t)) || "—")} <span class="small muted">· ${esc(r.from)} · استلمت ${amtCur(r.got, t.cur)}${r.left ? " · باقي " + amtCur(r.left, t.cur) : ""}</span></span><button class="btn small-btn ghost" data-act="reimb-undo" data-id="${esc(t.id)}">تراجع</button></div>`).join("")}</details>` : "") : doneR.length ? `<div class="empty">لا يوجد مبالغ باقية.</div><details class="rdone"><summary class="small muted">تم استلامه (${doneR.length}) — للتراجع</summary>${doneR.map(({ t, r }) => `<div class="rowline"><span>${esc(t.merchant || "—")} <span class="small muted">· ${esc(r.from)} · ${amtCur(r.got, t.cur)}</span></span><button class="btn small-btn ghost" data-act="reimb-undo" data-id="${esc(t.id)}">تراجع</button></div>`).join("")}</details>` : '<div class="empty">عند تسجيل مصروف سيرجع لك كله أو جزء منه (من الشركة أو صديق)، علّم «سيُسترد» فيظهر هنا. وعند استلامه يُسجَّل دخلاً تلقائياً.</div>'}
+      ${items.map(({ t, r }) => `<div class="rowline"><span><bdi>${esc(t.merchant || lineName(lineOf(t)) || "—")}</bdi> <span class="small muted">${esc(fmtDate(parseIso(t.date), { day: "numeric", month: "short" }))}${r.amt < (t.orig ?? t.amount) ? " · من " + amtCur(t.orig ?? t.amount, t.cur) : ""}${r.got ? " · استلمت " + amtCur(r.got, t.cur) : ""}</span></span>
+          <span class="btns tight"><b class="num">${amtCur(r.left, t.cur)}</b><button class="btn small-btn" data-modal="reimb-get" data-id="${esc(t.id)}">استلمت</button></span></div>`).join("")}</div>`).join("") + `<div class="distfoot"><span>الإجمالي</span><b class="num">${moneyTxt(pendR.reduce((a, x) => a + toSar(x.r.left, x.t.cur), 0))}</b></div>` + (doneR.length ? `<details class="rdone"><summary class="small muted">تم استلامه (${doneR.length}) — للتراجع</summary>${doneR.map(({ t, r }) => `<div class="rowline"><span><bdi>${esc(t.merchant || lineName(lineOf(t)) || "—")}</bdi> <span class="small muted">· <bdi>${esc(r.from)}</bdi> · استلمت ${amtCur(r.got, t.cur)}${r.left ? " · باقي " + amtCur(r.left, t.cur) : ""}</span></span><button class="btn small-btn ghost" data-act="reimb-undo" data-id="${esc(t.id)}">تراجع</button></div>`).join("")}</details>` : "") : doneR.length ? `<div class="empty">لا يوجد مبالغ باقية.</div><details class="rdone"><summary class="small muted">تم استلامه (${doneR.length}) — للتراجع</summary>${doneR.map(({ t, r }) => `<div class="rowline"><span><bdi>${esc(t.merchant || "—")}</bdi> <span class="small muted">· <bdi>${esc(r.from)}</bdi> · ${amtCur(r.got, t.cur)}</span></span><button class="btn small-btn ghost" data-act="reimb-undo" data-id="${esc(t.id)}">تراجع</button></div>`).join("")}</details>` : '<div class="empty">عند تسجيل مصروف سيرجع لك كله أو جزء منه (من الشركة أو صديق)، علّم «سيُسترد» فيظهر هنا. وعند استلامه يُسجَّل دخلاً تلقائياً.</div>'}
     </div>`;
   }
 

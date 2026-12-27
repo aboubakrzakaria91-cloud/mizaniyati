@@ -114,7 +114,7 @@ test('restoring a backup shows what will change and applies only on confirm', as
     await pick(JSON.stringify({ app: 'mizaniyati', v: 2, at: '2026-11-14T09:00:00.000Z', ...backup }));
     const sheet = document.querySelector('#sheet');
     assert.match(text(sheet), /استعادة نسخة احتياطية/);
-    assert.match(text(sheet), /الجديدة منها: 1/);
+    assert.match(text(sheet), /الجديدة: 1/);
     assert.equal(app.saved().profile.planIncome, 12000, 'nothing changes before confirming');
     await app.click('[data-act="m-save"]');
     const saved = app.saved();
@@ -132,5 +132,50 @@ test('paying rent on day 1 is not "spending too fast" and the forecast stays san
     const home = app.document.querySelector('section[data-tab="home"]');
     assert.match(text(home.querySelector('.pill')), /ضمن الخطة/);
     assert.doesNotMatch(text(home.querySelector('.stats')), /فوق الدخل/);
+  });
+});
+
+// Picks a backup file in Settings, the way the phone's file chooser would.
+async function restoreFile(app, content) {
+  const { window, document } = app;
+  await app.click('[data-go="settings"]');
+  const input = document.querySelector('#restore-file');
+  Object.defineProperty(input, 'files', { configurable: true, value: [new window.File([JSON.stringify(content)], 'backup.json')] });
+  input.dispatchEvent(new window.Event('change', { bubbles: true }));
+  await new Promise((r) => window.setTimeout(r, 30));
+  return text(document.querySelector('#sheet'));
+}
+
+test('restoring a newer backup brings edits too, and an old file is flagged before anything changes', async () => {
+  await withApp(fixtureData(), {}, async (app) => {
+    const newer = fixtureData(), total = Object.values(newer.months).flat().length;
+    newer.months['2026-11'].find((t) => t.id === 't13').line = 'أخرى - متفرقات'; // filed in the old app since
+    newer.months['2026-11'].push({ id: 'new1', date: '2026-11-15T09:00', type: 'expense', amount: 9, merchant: 'جديد' });
+    const preview = await restoreFile(app, { app: 'mizaniyati', v: 2, ...newer });
+    assert.match(preview, /الجديدة: 1 · ستُحدَّث بما في الملف: 1/);
+    assert.match(preview, new RegExp('سيصبح عدد العمليات ' + (total + 1)));
+    assert.doesNotMatch(preview, /فلن يظهر ما سُجّل بعدها/);
+    await app.click('[data-act="m-save"]');
+    const all = Object.values(app.saved().months).flat();
+    assert.equal(all.length, total + 1);
+    assert.equal(all.find((t) => t.id === 't13').line, 'أخرى - متفرقات');
+  });
+  await withApp(fixtureData(), { now: '2026-12-27T10:00:00+03:00' }, async (app) => {
+    assert.match(await restoreFile(app, { app: 'mizaniyati', v: 2, ...fixtureData() }), /آخر عملية فيه قبل 42 يوماً، فلن يظهر ما سُجّل بعدها/);
+  });
+});
+
+test('a bill due on the 29th is not late on the 27th; one due on the 31st falls on the last day of a shorter month', async () => {
+  const d = fixtureData();
+  d.profile.jams = [];
+  d.profile.bills = [{ id: 'b29', name: 'فاتورة ABC', amount: 320, cur: 'SAR', day: 29, line: '' }];
+  await withApp(d, { now: '2026-12-27T10:00:00+03:00' }, async (app) => {
+    const mini = app.document.querySelector('.trackmini');
+    assert.match(text(mini), /التالي: فاتورة ABC · 320 ر\.س · 29 ديسمبر/);
+    assert.equal(mini.querySelector('bdi').textContent, 'فاتورة ABC', 'kept apart from the amount, so the order reads right');
+  });
+  d.profile.bills[0].day = 31;
+  await withApp(d, { now: '2026-11-15T10:00:00+03:00' }, async (app) => {
+    assert.match(text(app.document.querySelector('.trackmini')), /30 نوفمبر/);
   });
 });

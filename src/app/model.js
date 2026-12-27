@@ -281,8 +281,10 @@ export function commitments(p) {
     it.paid = mark !== undefined ? !!mark : it.auto;
     it.got = got;
     it.sar = toSar(it.amount, it.cur);
-    let due = new Date(p.start.getFullYear(), p.start.getMonth(), it.day);
-    if (due < p.start) due = new Date(p.start.getFullYear(), p.start.getMonth() + 1, it.day);
+    // Due on the 29th to 31st: the last day of a shorter month, not the 1st of the next one.
+    const on = (m) => new Date(p.start.getFullYear(), m, Math.min(it.day, new Date(p.start.getFullYear(), m + 1, 0).getDate()));
+    let due = on(p.start.getMonth());
+    if (due < p.start) due = on(p.start.getMonth() + 1);
     it.due = due; it.late = !it.paid && now > new Date(due.getTime() + 86400000);
   }
   return items.sort((a, b) => a.due - b.due);

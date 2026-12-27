@@ -22,7 +22,7 @@ export function periodBar() {
 export function banners() {
   let h = '';
   h += inboxBanner() + silenceBanner();
-  if (state.storageFull) h += `<div class="banner bad"><span><b>آخر تعديلاتك لم تُحفظ على هذا الجهاز</b> لأن مساحة التخزين ممتلئة. احفظ نسخة احتياطية من «المزيد» الآن.</span><button class="btn" data-go="settings" style="padding:8px 14px">المزيد</button></div>`;
+  if (state.storageFull) h += `<div class="banner bad"><span><b>آخر تعديلاتك لم تُحفظ على هذا الجهاز</b> لأن مساحة التخزين ممتلئة. احفظ نسخة احتياطية من الإعدادات ⚙ الآن.</span><button class="btn" data-go="settings" style="padding:8px 14px">الإعدادات</button></div>`;
   if (state.migrated) h += `<div class="banner sample"><span><b>تم الانتقال للإصدار الجديد.</b> نُقلت كل عملياتك، ونسخة الإصدار القديم باقية على جهازك كما هي.</span><button class="btn ghost" data-act="dismiss-migrated" style="padding:6px 12px">تمام</button></div>`;
   if (isSample()) h += `<div class="banner sample"><span><b>هذه بيانات توضيحية</b>. ستختفي عند إضافة أول عملية لك.</span><button class="btn" data-go="add" style="padding:8px 14px">أضف أول عملية</button></div>`;
   if (Native && !nativeSmsOn()) h += `<div class="banner sample"><span><b>فعّل قراءة رسائل البنك تلقائياً</b> ليسجّل التطبيق عملياتك بنفسه.</span><button class="btn" data-act="sms-enable" style="padding:8px 14px">تفعيل</button></div>`;

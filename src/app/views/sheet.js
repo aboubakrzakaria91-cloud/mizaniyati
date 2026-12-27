@@ -1,9 +1,10 @@
 // The bottom sheet: editing a transaction (with splits) and the tracking forms.
 import { LINE, amtCur, debtLeft, lineName, lineOf, periodAt, periodKey, planOf, rate, realTxns, reimbOf, sections, toSar, walletOf, withSar } from '../model.js';
 import { state } from '../state.js';
-import { $, CAT, CUR_AR, INC_CATS, METHODS, esc, fmt, fmtDate, r2, toNum, ymDiff } from '../util.js';
+import { $, CAT, CUR_AR, INC_CATS, METHODS, esc, fmt, fmtDate, r2, toNum, ymDiff, parseIso } from '../util.js';
 import { bmSelect, lineSelect, reimbFields } from './common.js';
 import { accountSheet, isAccountSheet } from './account.js';
+import { backupDiff } from '../../core/backup.js';
 
 // ----- tracking forms (shown in the bottom sheet) -----
 export const curSel = (id, v) => `<select id="${id}"><option value="SAR" ${v !== 'EGP' ? 'selected' : ''}>ريال</option><option value="EGP" ${v === 'EGP' ? 'selected' : ''}>جنيه</option></select>`;
@@ -66,13 +67,18 @@ export function modalHtml(m) {
     body = fld('m-amount', 'المبلغ (' + CUR_AR[g.cur] + ')', '', 'inputmode="decimal"');
   } else if (m.kind === 'restore') {
     // What a backup file would change, shown before anything is touched.
-    const b = m.backup, have = new Set(realTxns().map((t) => t.id)), fresh = b.txns.filter((t) => !have.has(t.id)).length;
+    // The newest transaction in the file matters most: a file from weeks ago restores an old month-end picture.
+    const b = m.backup, now = realTxns(), d = backupDiff(now, b);
+    const day = (s, y) => fmtDate(parseIso(s), { day: 'numeric', month: 'long', ...(y ? { year: 'numeric' } : {}) });
+    const oldDays = b.last ? Math.floor((Date.now() - parseIso(b.last)) / 86400000) : 0;
     const at = b.at && !isNaN(Date.parse(b.at)) ? fmtDate(new Date(b.at), { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
     const pf = b.profile, count = (n, one, many) => fmt(n, 0) + ' ' + (n === 1 ? one : many);
     title = 'استعادة نسخة احتياطية';
     body = `<p class="small muted" style="margin:0">${at ? 'نسخة بتاريخ ' + esc(at) + '. ' : ''}لن يتغير شيء قبل أن تضغط «استعادة».</p>
         <ul class="restore">
-          <li>العمليات في الملف: <b class="num">${fmt(b.txns.length, 0)}</b> — الجديدة منها: <b class="num">${fmt(fresh, 0)}</b>${b.txns.length - fresh ? ' (الباقي موجود عندك أصلاً ولن يتكرر)' : ''}</li>
+          <li>العمليات في الملف: <b class="num">${fmt(b.txns.length, 0)}</b>${b.last ? '، آخرها بتاريخ <b>' + esc(day(b.last, true)) + '</b>' : ''}</li>
+          ${oldDays > 7 ? `<li class="delta-up">⚠ آخر عملية فيه قبل ${fmt(oldDays, 0)} يوماً، فلن يظهر ما سُجّل بعدها. إن كنت تنقل بياناتك الآن، فاحفظ نسخة جديدة من التطبيق القديم واستعدها بدلاً من هذا الملف.</li>` : ''}
+          <li>الجديدة: <b class="num">${fmt(d.add.length, 0)}</b>${d.update.length ? ' · ستُحدَّث بما في الملف: <b class="num">' + fmt(d.update.length, 0) + '</b>' : ''}${d.same ? ' · موجودة كما هي: <b class="num">' + fmt(d.same, 0) + '</b>' : ''}. سيصبح عدد العمليات <b class="num">${fmt(now.length + d.add.length, 0)}</b>.</li>
           ${b.skipped ? `<li class="delta-up">⚠ ${count(b.skipped, 'سطر غير صالح سيُتجاهل', 'أسطر غير صالحة ستُتجاهل')}</li>` : ''}
           ${pf ? `<li>ستُستبدل الخطة والإعدادات بما في الملف: ${count(pf.lines.length, 'بند', 'بنود')}، ${count(pf.wallets.length, 'محفظة', 'محافظ')}، ${count(pf.debts.length, 'دين', 'ديون')}، ${count(pf.bills.length, 'التزام', 'التزامات')}، ${count(pf.jams.length, 'جمعية', 'جمعيات')}، ${count(pf.goals.length, 'هدف', 'أهداف')}.</li>`
             : '<li>الملف لا يحتوي على الخطة والإعدادات — ستُضاف العمليات فقط.</li>'}

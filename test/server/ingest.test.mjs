@@ -39,6 +39,15 @@ test('ingest: the token can also travel in the Authorization header', async () =
   assert.equal(r.status, 200);
 });
 
+test('ingest: run by hand, with no message, it says the link works and adds nothing', async () => {
+  for (const body of [{ key: token, text: '', sender: '' }, { key: token }]) {
+    const r = await send(body);
+    assert.equal(r.status, 200);
+    assert.match(r.data, /^الرابط يعمل ✓/);
+  }
+  assert.equal((await pg.query('SELECT count(*)::int AS n FROM item')).rows[0].n, 0);
+});
+
 test('ingest: the same message twice (two automations) is kept once', async () => {
   const [r1, r2] = await Promise.all([send({ key: token, text: PURCHASE, sender: 'AlRajhiBank' }), send({ key: token, text: PURCHASE, sender: 'AlRajhiBank' })]);
   assert.deepEqual([r1.status, r2.status].sort(), [200, 204]);

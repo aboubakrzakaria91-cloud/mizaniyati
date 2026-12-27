@@ -33,7 +33,7 @@ function pinOk(pin, again) {
   return '';
 }
 
-// ----- the cards in «المزيد» -----
+// ----- the cards in الإعدادات ⚙ -----
 export function accountCards() {
   const acct = Device.get('account'), aside = Aside.get();
   let h = '';
@@ -74,7 +74,7 @@ function linkCard() {
     ${link.linked ? `<p class="small" style="margin-top:0">✓ الاختصار مربوط. ${link.lastAddedAt ? 'آخر رسالة وصلت: ' + esc(when(Date.parse(link.lastAddedAt))) : 'لم تصل رسائل بعد.'}</p>`
       : '<p class="small muted" style="margin-top:0">مع اختصار في تطبيق «الاختصارات»، تصل رسائل البنك إلى ميزانيتي تلقائياً بمجرد وصولها لجوالك.</p>'}
     <div class="btns"><button class="btn ${link.linked ? 'ghost' : ''}" data-modal="acct-link">${link.linked ? 'إعداد الاختصار من جديد' : 'ربط رسائل الآيفون'}</button>${link.linked ? '<button class="btn ghost" data-modal="acct-unlink" style="color:var(--bad)">إيقاف الربط</button>' : ''}</div>
-    ${imported.length ? `<details class="sec"><summary>آخر ما وصل من الآيفون</summary>${imported.map((t) => `<div class="rowline"><span>${esc(t.merchant || '—')} <span class="small muted">· ${esc(when(Date.parse(t.addedAt) || null))}</span></span>
+    ${imported.length ? `<details class="sec"><summary>آخر ما وصل من الآيفون</summary>${imported.map((t) => `<div class="rowline"><span><bdi>${esc(t.merchant || '—')}</bdi> <span class="small muted">· ${esc(when(Date.parse(t.addedAt) || null))}</span></span>
       <span class="btns tight"><b class="num">${fmt(t.amount)}</b><button class="btn ghost small-btn" data-act="imported-del" data-id="${esc(t.id)}" style="color:var(--bad)">حذف</button></span></div>`).join('')}
       <p class="small muted" style="margin:6px 0 0">وصلت رسالة لم تُرسلها البنوك؟ احذفها من هنا.</p></details>` : ''}
   </div>`;
@@ -93,7 +93,7 @@ export function silenceBanner() {
   if (!Device.get('account') || !link || !link.linked) return '';
   const last = Math.max(Date.parse(link.lastAddedAt) || 0, Date.parse(link.createdAt) || 0);
   if (!last || Date.now() - last < 3 * 86400000) return '';
-  return `<div class="banner warn"><span><b>لم تصل رسائل من الآيفون منذ 3 أيام.</b> تأكد أن الاختصار ما زال يعمل، أو أضف رسائلك بالنسخ واللصق.</span><button class="btn ghost" data-go="settings" style="padding:6px 12px">المزيد</button></div>`;
+  return `<div class="banner warn"><span><b>لم تصل رسائل من الآيفون منذ 3 أيام.</b> تأكد أن الاختصار ما زال يعمل، أو أضف رسائلك بالنسخ واللصق.</span><button class="btn ghost" data-go="settings" style="padding:6px 12px">الإعدادات</button></div>`;
 }
 
 // ----- the sheets -----
@@ -115,7 +115,7 @@ export function accountSheet(m) {
       break;
     case 'acct-join':
       title = 'ربط هذا الجهاز بحسابك';
-      body = `<p class="small muted" style="margin:0">من جهازك المرتبط: المزيد ← الحساب والمزامنة ← «إضافة جهاز»، واكتب هنا الرمز الذي يظهر لك (صالح 15 دقيقة).</p>
+      body = `<p class="small muted" style="margin:0">من جهازك المرتبط: الإعدادات ⚙ ← الحساب والمزامنة ← «إضافة جهاز»، واكتب هنا الرمز الذي يظهر لك (صالح 15 دقيقة).</p>
         ${codeField('a-code', 'رمز إضافة الجهاز')}${textField('a-name', 'اسم هذا الجهاز', name)}${pinField('a-pin', 'الرمز السري')}`;
       button = 'ربط';
       break;
@@ -140,7 +140,7 @@ export function accountSheet(m) {
     case 'acct-joincode':
       title = 'إضافة جهاز';
       if (m.code) {
-        body = `<p class="small" style="margin:0">على الجهاز الجديد: افتح ميزانيتي ← المزيد ← «ربط هذا الجهاز»، واكتب هذا الرمز ثم رمزك السري.</p>
+        body = `<p class="small" style="margin:0">على الجهاز الجديد: افتح ميزانيتي ← الإعدادات ⚙ ← «ربط هذا الجهاز»، واكتب هذا الرمز ثم رمزك السري.</p>
           <div class="bigcode" dir="ltr">${esc(m.code)}</div><p class="small muted" style="margin:0">صالح لمدة 15 دقيقة ولمرة واحدة.</p>`;
       } else {
         body = `<p class="small muted" style="margin:0">ستحصل على رمز مؤقت تكتبه على الجهاز الجديد.</p>${pinField('a-pin', 'الرمز السري')}`;
@@ -164,14 +164,22 @@ export function accountSheet(m) {
       body = '<p class="small" style="margin:0">تتوقف المزامنة على هذا الجهاز ويُلغى قفله. تبقى بياناته عليه، وتبقى نسختها على الخادم وعلى أجهزتك الأخرى.</p>';
       button = 'تسجيل الخروج';
       break;
-    case 'acct-link':
-      title = 'ربط رسائل الآيفون';
-      if (m.token) { body = linkGuide(m.token); button = 'تم'; secondary = `<button type="button" class="btn ghost" data-act="link-test">تجربة الرابط</button>`; }
-      else {
-        body = `<p class="small muted" style="margin:0">ستحصل على مفتاح يضعه اختصار الآيفون مع كل رسالة. المفتاح يضيف رسائل فقط ولا يقرأ شيئاً من بياناتك.${(state.link || {}).linked ? ' إنشاء مفتاح جديد يوقف القديم.' : ''}</p>${pinField('a-pin', 'الرمز السري')}`;
-        button = 'إنشاء المفتاح';
+    case 'acct-link': {
+      // Whoever sets the iPhone up may use it in English, so these steps are in both languages.
+      const en = Device.get('guideLang') === 'en', again = (state.link || {}).linked;
+      title = en ? 'Connect bank SMS from the iPhone' : 'ربط رسائل الآيفون';
+      const lang = `<button type="button" class="btn ghost small-btn" data-act="guide-lang" style="justify-self:start">${en ? 'العربية' : 'English'}</button>`;
+      if (m.token) {
+        body = lang + (en ? linkGuideEn(m.token) : linkGuide(m.token));
+        button = en ? 'Done' : 'تم';
+        secondary = `<button type="button" class="btn ghost" data-act="link-test">${en ? 'Test the link' : 'تجربة الرابط'}</button>`;
+      } else {
+        body = lang + (en ? `<div dir="ltr" lang="en" class="ltr"><p class="small muted" style="margin:0">You'll get a key that the iPhone shortcut sends with every bank message. The key can only add messages; it can't read any of the data.${again ? ' Creating a new key stops the old one.' : ''}</p>${pinField('a-pin', 'PIN')}</div>`
+          : `<p class="small muted" style="margin:0">ستحصل على مفتاح يضعه اختصار الآيفون مع كل رسالة. المفتاح يضيف رسائل فقط ولا يقرأ شيئاً من بياناتك.${again ? ' إنشاء مفتاح جديد يوقف القديم.' : ''}</p>${pinField('a-pin', 'الرمز السري')}`);
+        button = en ? 'Create the key' : 'إنشاء المفتاح';
       }
       break;
+    }
     case 'acct-unlink':
       title = 'إيقاف ربط الآيفون';
       body = `<p class="small" style="margin:0">لن يقبل الخادم رسائل من الاختصار بعد الآن، حتى تنشئ مفتاحاً جديداً.</p>${pinField('a-pin', 'الرمز السري')}`;
@@ -209,15 +217,35 @@ function linkGuide(token) {
     <div class="bigcode small-code" dir="ltr">${esc(token)}</div><div class="btns">${copyBtn(token, 'نسخ المفتاح')}${copyBtn(url, 'نسخ الرابط')}</div>
     <ol class="steps">
       <li>احفظ أسماء البنوك كجهات اتصال: افتح رسالة من البنك ← اضغط اسم المرسل (مثل AlRajhiBank) ← «إنشاء جهة اتصال جديدة». كرر ذلك لكل بنك.</li>
-      <li>افتح تطبيق <b>الاختصارات</b> ← «الأتمتة» ← «+» ← <b>«رسالة»</b>.</li>
-      <li>في «المرسل» اختر جهات البنوك التي حفظتها، ثم <b>«تشغيل فوراً»</b>، ثم «التالي».</li>
-      <li>اختر «اختصار فارغ جديد» وأضف إجراء <b>«الحصول على محتويات URL»</b>:
+      <li>افتح تطبيق <b>الاختصارات</b> وأنشئ أتمتة لنوع <b>«رسالة»</b>:
+        <ul><li>iOS 27: اختصار جديد ← «الأتمتة» ← «رسالة».</li><li>iOS 26: تبويب «الأتمتة» ← «+» ← «رسالة».</li></ul></li>
+      <li>في «المرسل» اختر جهات البنوك التي حفظتها، واجعلها تعمل دون سؤال («تشغيل فوراً»، وفي الخصوصية «السماح بالتشغيل عند القفل»).</li>
+      <li>أضف إجراء <b>«الحصول على محتويات URL»</b> ثم «إظهار المزيد»:
         <ul><li>الرابط: <span dir="ltr">${esc(url)}</span></li><li>الطريقة: <b>POST</b> · نص الطلب: <b>JSON</b></li>
-        <li>أضف ثلاثة حقول نصية: <span dir="ltr">key</span> = المفتاح، و<span dir="ltr">text</span> = «مُدخل الاختصار» ← المحتوى، و<span dir="ltr">sender</span> = «مُدخل الاختصار» ← المرسل.</li></ul></li>
+        <li>أضف ثلاثة حقول نصية: <span dir="ltr">key</span> = المفتاح، و<span dir="ltr">text</span> = «مُدخل الاختصار»، و<span dir="ltr">sender</span> = «مُدخل الاختصار» ثم اضغط عليه واختر «المرسل». إن لم يظهر «المرسل» فاكتب اسم البنك (مثل <span dir="ltr">AlRajhiBank</span>) واعمل أتمتة لكل بنك.</li></ul></li>
       <li>أضف إجراء <b>«إظهار الإشعار»</b> ونصه «محتويات URL»، لتعرف ما أُضيف.</li>
-      <li>إن سألك الآيفون عن السماح بالاتصال بالرابط، اختر «السماح دائماً».</li>
+      <li>شغّله مرة بزر التشغيل. إن سألك الآيفون عن السماح بالاتصال بالرابط، اختر «السماح دائماً»، ويجب أن ترى «الرابط يعمل ✓».</li>
     </ol>
     <p class="small muted" style="margin:0">رموز التحقق والعروض ورسائل الأشخاص تُتجاهل، والرسالة المكررة تُحفظ مرة واحدة، وما لا يتضح يصلك «للمراجعة».</p>`;
+}
+
+// The same steps in English, with the button names of an iPhone set to English (from Apple's Shortcuts guide).
+function linkGuideEn(token) {
+  const url = APP_URL() + '/api/ingest';
+  return `<div dir="ltr" lang="en" class="ltr"><p class="small" style="margin:0"><b>Your key</b> (shown once, copy it now):</p>
+    <div class="bigcode small-code">${esc(token)}</div><div class="btns">${copyBtn(token, 'Copy the key')}${copyBtn(url, 'Copy the link')}</div>
+    <ol class="steps">
+      <li>Save each bank as a contact: open one of its messages, tap the sender's name (for example AlRajhiBank), then <b>Create New Contact</b>. Repeat for every bank.</li>
+      <li>Open the <b>Shortcuts</b> app and start a <b>Message</b> automation:
+        <ul><li>iOS 27: new shortcut → <b>Automation</b> → <b>Message</b></li><li>iOS 26: <b>Automation</b> tab → <b>+</b> → <b>Message</b></li></ul></li>
+      <li>Under <b>Sender</b>, choose the bank contacts you saved. Set it to run without asking (<b>Run Immediately</b>, and under Privacy <b>Allow Running When Locked</b>).</li>
+      <li>Add the action <b>Get Contents of URL</b>, then tap <b>Show More</b>:
+        <ul><li>URL: ${esc(url)}</li><li>Method: <b>POST</b>. Request Body: <b>JSON</b></li>
+        <li>Add three <b>Text</b> fields:<br><b>key</b> = your key<br><b>text</b> = Shortcut Input<br><b>sender</b> = Shortcut Input, then tap it and choose <b>Sender</b>. If Sender isn't offered, type the bank's name (for example AlRajhiBank) and make one automation per bank.</li></ul></li>
+      <li>Add the action <b>Show Notification</b> with <b>Contents of URL</b> as its text, to see what was added.</li>
+      <li>Run it once with the play button. If the iPhone asks to connect to the address, choose <b>Always Allow</b>. You should see “الرابط يعمل ✓”, which means the link works.</li>
+    </ol>
+    <p class="small muted" style="margin:0">Codes (OTP), offers and personal messages are ignored. The same message is added only once. Anything unclear waits under «للمراجعة» (for review) on the home screen.</p></div>`;
 }
 
 function inboxItem(it) {
@@ -232,7 +260,7 @@ function inboxItem(it) {
 
 // The setup form is for the very first device; joining and recovery need an account that exists. Whichever form was
 // opened, the server knows which one fits.
-const ALREADY = 'الحساب مُعدّ من قبل. لربط هذا الجهاز: من جهازك المرتبط المزيد ← «إضافة جهاز»، واكتب هنا الرمز الذي يظهر.';
+const ALREADY = 'الحساب مُعدّ من قبل. لربط هذا الجهاز: من جهازك المرتبط الإعدادات ⚙ ← «إضافة جهاز»، واكتب هنا الرمز الذي يظهر.';
 function switchForm(m, kind, note) {
   m.kind = kind;
   m.note = note;
@@ -363,6 +391,10 @@ export function accountAction(act, el, rerender) {
         .finally(() => { m.busy = false; rerender(); });
       return true;
     }
+    case 'guide-lang':
+      Device.set({ guideLang: Device.get('guideLang') === 'en' ? 'ar' : 'en' });
+      rerender();
+      return true;
     case 'link-test': {
       const key = m && m.token;
       fetch('/api/ingest', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key, text: '' }) })
@@ -442,7 +474,7 @@ export function accountOpened(m, rerender) {
   }
 }
 
-// What the server says about this account (set up yet?) and the iPhone link; asked when «المزيد» opens.
+// What the server says about this account (set up yet?) and the iPhone link; asked when الإعدادات ⚙ opens.
 export async function refreshServer() {
   try {
     const s = await api('GET', 'auth/status');
